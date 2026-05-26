@@ -1,0 +1,50 @@
+{
+  "_schema": "3.0",
+  "_comment": "sandtable v3 配置文件。将此文件复制到项目根目录并改名为 .sandtable.json，按需编辑。",
+
+  "paths": {
+    "_comment": "覆盖默认目录到类别的映射。不配则用内置规则自动检测。",
+    "plan": "docs/plan/",
+    "archive": "docs/journal/",
+    "convention": "docs/conventions/",
+    "spec": "docs/specs/"
+  },
+
+  "timeRules": {
+    "_comment": "classifyBy: 'status' 按状态分类, 'date' 按日期分类。",
+    "classifyBy": "status",
+    "pastStatus": ["completed", "cancelled"],
+    "currentStatus": ["in_progress"],
+    "futureStatus": ["pending"]
+  },
+
+  "display": {
+    "_comment": "secondaryTypesDefaultOff: true = 次要元素 checkbox 默认不勾选。conventionsManualOnly: true = conventions bar 默认显示'待配置'占位。",
+    "secondaryTypesDefaultOff": true,
+    "conventionsManualOnly": true,
+    "maxBriefLength": 200
+  },
+
+  "exclude": {
+    "_comment": "排除清单（禁读清单）。patterns 用 glob 匹配文件路径，paths 按绝对路径前缀匹配。命中任一规则则跳过不扫描。",
+    "patterns": [
+      "**/.env*",
+      "**/credentials*",
+      "**/*.pem",
+      "**/*.pfx",
+      "**/*.p12",
+      "**/key*.json",
+      "**/node_modules/**",
+      "**/.git/**",
+      "**/dist/**",
+      "**/build/**"
+    ],
+    "paths": []
+  },
+
+  "events": {
+    "_comment": "事件流配置。gitLog: 是否从 git log 生成代码变更事件。maxGitLogEntries: 最多拉取多少条。testBaseline: 是否解析测试 JSON（P2）。",
+    "gitLog": true,
+    "maxGitLogEntries": 100,
+    "testBaseline": false
+}

@@ -1,0 +1,38 @@
+{
+  "name": "sandtable",
+  "version": "0.3.0",
+  "description": "AI 编程项目可视化指挥面板 — 双视图 dashboard，多源数据融合",
+  "main": "src/cli/sandtable.js",
+  "bin": {
+    "sandtable": "src/cli/sandtable.js"
+  },
+  "files": [
+    "src/",
+    "dashboard/",
+    "templates/",
+    "skills/",
+    "harness/",
+    "server.js"
+  ],
+  "scripts": {
+    "scan": "node src/cli/sandtable.js scan",
+    "build": "node src/cli/sandtable.js build",
+    "serve": "node src/cli/sandtable.js serve",
+    "summarize": "node src/cli/sandtable.js summarize"
+  },
+  "keywords": [
+    "ai",
+    "dashboard",
+    "visualization",
+    "project-management",
+    "coding-assistant"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/anthropics/sandtable"
+  }
+}

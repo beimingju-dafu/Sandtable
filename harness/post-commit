@@ -1,0 +1,13 @@
+#!/bin/sh
+# Sandtable post-commit hook — auto rebuild on each commit
+# Install: copy to .git/hooks/post-commit and chmod +x
+
+SANDBIN=$(which sandtable 2>/dev/null)
+if [ -z "$SANDBIN" ]; then
+  # Fallback: try local sandtable
+  SANDBIN="npx sandtable"
+fi
+
+echo "[sandtable] post-commit hook: auto rebuild..."
+$SANDBIN build "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" 2>&1 || true
+echo "[sandtable] done."

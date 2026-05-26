@@ -1,0 +1,10 @@
+{
+  "version": "0.3.0",
+  "createdAt": "2026-05-25T06:48:23.512Z",
+  "projectRoot": "D:\\AppMaker2026\\CC",
+  "paths": {
+    "convention": "docs/convention",
+    "spec": "docs/specs",
+    "archive": "docs/archive"
+  }
+}
