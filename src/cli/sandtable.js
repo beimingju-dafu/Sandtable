@@ -8,7 +8,7 @@ const { exec } = require('child_process');
 const { scan } = require('../scanner/scan');
 const { build, EVENT_TYPES, classifyEventPriority } = require('../builder/build');
 
-const VERSION = '0.3.0';
+const VERSION = '0.3.1';
 const command = process.argv[2] || 'help';
 const root = process.argv[3] || process.cwd();
 
@@ -432,7 +432,7 @@ function initCommand(projectRoot, applyMode, lang, hooksMode, injectAgentsMd) {
 
   // 2. Write .sandtable/config.json
   var config = {
-    version: '0.3.0',
+    version: '0.3.1',
     createdAt: new Date().toISOString(),
     projectRoot: projectRoot,
     paths: {
