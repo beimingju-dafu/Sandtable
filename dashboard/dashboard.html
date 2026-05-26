@@ -285,10 +285,12 @@ body.filter-active #left{border-right-color:#d5dce6}
     <div id="tree-tabs">
       <button class="on" data-c="all">全部</button>
       <button data-c="roadmap">路线图</button>
+      <button data-c="todo">待办</button>
       <button data-c="decision">决策</button>
       <button data-c="spec">规格</button>
       <button data-c="convention">纪律</button>
       <button data-c="ops">运维</button>
+      <button data-c="optimize">分支</button>
       <button data-c="archive">档案</button>
     </div>
     <div id="tree"></div>
@@ -358,9 +360,9 @@ function toggleTagCat(cn){
   if(expandedTagCats[cn]){expandedTagCats[cn]=false}else{expandedTagCats[cn]=true}
   renderTagBar();
 }
-var CLABEL = {roadmap:'路线图与进度',decision:'决策记录',spec:'业务规格',convention:'协作纪律',ops:'运维与基建',archive:'历史档案',template:'工具模板',unknown:'未分类'};
-var PRIMARY = {roadmap:1,decision:1};
-var ETYPE = {phase:'roadmap',milestone:'roadmap',task:'roadmap',subtask:'roadmap',roadmap:'roadmap',backlog:'roadmap',conclusion:'roadmap',decision:'decision',refactor:'decision',spec:'spec',intent:'spec',prompt:'spec',convention:'convention',agent:'ops',runbook:'ops',journal:'archive',handover:'archive',plan_doc:'archive',template:'template'};
+var CLABEL = {roadmap:'路线图与进度',todo:'待办清单',decision:'决策记录',spec:'业务规格',convention:'协作纪律',ops:'运维与基建',optimize:'分支优化',archive:'历史档案',template:'工具模板',unknown:'未分类'};
+var PRIMARY = {roadmap:1,decision:1,todo:1};
+var ETYPE = {phase:'roadmap',milestone:'roadmap',task:'roadmap',subtask:'roadmap',roadmap:'roadmap',backlog:'todo',todo:'todo',conclusion:'roadmap',decision:'decision',refactor:'decision',spec:'spec',intent:'spec',prompt:'spec',convention:'convention',agent:'ops',runbook:'ops',optimization:'optimize',journal:'archive',handover:'archive',plan_doc:'archive',template:'template'};
 function normCat(c){if(!c)return'unknown';var m={conventions:'convention',specs:'spec',decisions:'decision',plans:'roadmap',journals:'archive',journal:'archive'};return m[c]||c}
 function normTg(tg){if(!tg||tg==='archived')return'past';return tg}
 

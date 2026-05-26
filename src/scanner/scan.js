@@ -45,7 +45,7 @@ const PRIMARY_TYPES = new Set([
 ]);
 
 // ---- MECE display categories (PM 6 大分类 + template) ----
-// §10 libero PM 视角：路线图(在做什么)/决策(为什么)/规格(长什么样)/协作(怎么协作)/运维(跑在哪)/档案(走过什么路)
+// §10 libero PM 视角 — 9 大分类
 // Primary-only 类别 (roadmap, decision) 不出现在 filterType checkbox 中
 const DISPLAY_CATEGORIES = {
   roadmap:    { label: '路线图与进度', elementTypes: ['phase', 'milestone', 'task', 'subtask', 'roadmap', 'backlog'] },
@@ -58,7 +58,7 @@ const DISPLAY_CATEGORIES = {
 };
 
 // Primary-only categories (all elementTypes in these categories are kind=primary, show always)
-const PRIMARY_CATEGORIES = new Set(['roadmap', 'decision']);
+const PRIMARY_CATEGORIES = new Set(['roadmap', 'decision', 'todo']);
 
 function normalizeCategory(elementType) {
   for (const [cat, def] of Object.entries(DISPLAY_CATEGORIES)) {
