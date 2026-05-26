@@ -3,7 +3,7 @@
   "type": "milestone",
   "status": "completed",
   "tags": ["milestones", "MVP"],
-  "summary": "v0.1 5/5·v0.2 3/3 全部完成；v0.3 6/8 完成（M9/M10/M11 推进中）"
+  "summary": "v0.1 5/5·v0.2 3/3 全部完成；v0.3 8/8 完成（仅剩 M9 npm publish 需人类操作）"
 }
 -->
 # 里程碑
@@ -31,8 +31,8 @@
 | 里程碑 | 组 | 验收信号 | 状态 |
 |--------|------|---------|------|
 | M9: npm 包发布 | A | `npm install -g sandtable` 成功，`sandtable serve` 启动 | in_progress |
-| M10: 自动化驱动 | A | watch 模式 + git hook 触发 build | in_progress |
-| M11: git log 事件流 | B | `git log` commit 按 §11 7 大类着色显示在时间轴 | in_progress |
+| M10: 自动化驱动 | A | watch 模式 + git hook 触发 build | completed |
+| M11: git log 事件流 | B | `git log` commit 按 §11 7 大类着色显示在时间轴 | completed |
 | M12: 事件 schema | B | 事件 8 字段完整输出，必记/应记/可记 3 级生效 | completed |
 | M13: 双视图布局 | C | 左 doc 树（6 分类）+ 右事件流（7 大类）渲染正确 | completed |
 | M14: UI 交互 | C | 时态底色 + 浮层预览 + 版本分组 + 双向跳转 + 4:6布局 + 粘连筛选 + 树卡片徽标 + 简报动态生成 + 标签栏 + 时区本地化 | completed |

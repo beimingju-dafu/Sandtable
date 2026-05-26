@@ -476,8 +476,9 @@ function writeWithBackup(filePath, content) {
 function enableWatchMode(projectRoot) {
   var docsDir = path.join(projectRoot, 'docs');
   var configFile = path.join(projectRoot, '.sandtable.json');
+  var sandtableDir = path.join(projectRoot, '.sandtable');
 
-  console.log('Watch: 监控 docs/ 和 .sandtable.json 变更...');
+  console.log('Watch: 监控 docs/ 、.sandtable/ 和 .sandtable.json 变更...');
 
   function scheduleRebuild() {
     if (watchTimer) clearTimeout(watchTimer);
@@ -490,15 +491,27 @@ function enableWatchMode(projectRoot) {
 
   var watchTimer = null;
 
-  // Watch docs directory (non-recursive for cross-platform stability)
+  // Watch docs directory
   if (fs.existsSync(docsDir)) {
     try {
       fs.watch(docsDir, { recursive: true }, function(evt, filename) {
         if (filename) scheduleRebuild();
       });
     } catch (e) {
-      // recursive may not be supported on all platforms
       fs.watch(docsDir, function(evt, filename) {
+        if (filename) scheduleRebuild();
+      });
+    }
+  }
+
+  // Watch .sandtable/ directory (event-log.jsonl, token-log.jsonl, etc.)
+  if (fs.existsSync(sandtableDir)) {
+    try {
+      fs.watch(sandtableDir, { recursive: true }, function(evt, filename) {
+        if (filename) scheduleRebuild();
+      });
+    } catch (e) {
+      fs.watch(sandtableDir, function(evt, filename) {
         if (filename) scheduleRebuild();
       });
     }

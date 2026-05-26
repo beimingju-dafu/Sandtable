@@ -2,11 +2,16 @@
 # Sandtable post-merge hook — auto rebuild after merge/pull
 # Install: copy to .git/hooks/post-merge and chmod +x
 
+ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 SANDBIN=$(which sandtable 2>/dev/null)
 if [ -z "$SANDBIN" ]; then
   SANDBIN="npx sandtable"
 fi
+# Local dev fallback
+if ! $SANDBIN --version >/dev/null 2>&1 && [ -f "$ROOT/src/cli/sandtable.js" ]; then
+  SANDBIN="node $ROOT/src/cli/sandtable.js"
+fi
 
 echo "[sandtable] post-merge hook: auto rebuild..."
-$SANDBIN build "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" 2>&1 || true
+$SANDBIN build "$ROOT" 2>&1 || true
 echo "[sandtable] done."
