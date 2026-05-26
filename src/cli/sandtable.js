@@ -902,7 +902,9 @@ switch (command) {
 
       var slugName = TYPE_SLUG_NAMES[typeId] || '';
       console.log('event-log: [' + event.priority + '] ' + event.type + ' — ' + title + (threadId ? ' (thread: ' + threadId + ')' : ''));
-      console.log('  (提示: 位置参数已弃用，下次推荐: --type ' + slugName + ' --title "...")');
+      if (!isNamedMode) {
+        console.log('  (提示: 位置参数已弃用，下次推荐: --type ' + slugName + ' --title "...")');
+      }
 
       // --tokens-in + --tokens-out: auto-log token usage
       if (tokensIn > 0 || tokensOut > 0) {
