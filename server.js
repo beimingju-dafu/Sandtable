@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname);
-const PORT = parseInt(process.env.PORT || process.argv[2], 10) || 3000;
+const PORT = parseInt(process.env.PORT || process.argv[2], 10) || 5199;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
