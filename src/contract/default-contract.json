@@ -1,0 +1,18 @@
+{
+  "schema": "sandtable-default",
+  "categories": [
+    { "id": "roadmap", "label": "路线图与进度", "order": 1,
+      "paths": ["docs/plan/**", "docs/specs/*roadmap*", "docs/specs/*phase*"] },
+    { "id": "decision", "label": "决策记录", "order": 2,
+      "paths": ["docs/specs/decisions/**"] },
+    { "id": "spec", "label": "业务规格", "order": 3,
+      "paths": ["docs/specs/**"] },
+    { "id": "convention", "label": "协作纪律", "order": 4,
+      "paths": ["docs/skills/**", "docs/agents/**", "AGENTS.md", "CLAUDE.md"] },
+    { "id": "ops", "label": "运维与基建", "order": 5,
+      "paths": ["docs/runbooks/**"] },
+    { "id": "archive", "label": "历史档案", "order": 6,
+      "paths": ["docs/journal/**", "docs/archive/**"], "defaultHidden": true }
+  ],
+  "meta": []
+}
