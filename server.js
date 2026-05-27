@@ -5,6 +5,26 @@ const path = require('path');
 const ROOT = path.resolve(__dirname);
 const PORT = parseInt(process.env.PORT || process.argv[2], 10) || 5199;
 
+// Parse --host and --token from CLI args (safe by default: 127.0.0.1)
+let HOST = '127.0.0.1';
+let TOKEN = '';
+for (let i = 0; i < process.argv.length; i++) {
+  if (process.argv[i] === '--host' && process.argv[i + 1] && !process.argv[i + 1].startsWith('--')) {
+    HOST = process.argv[i + 1];
+    i++;
+  } else if (process.argv[i] === '--token') {
+    if (process.argv[i + 1] && !process.argv[i + 1].startsWith('--')) {
+      TOKEN = process.argv[i + 1];
+      i++;
+    } else {
+      TOKEN = require('crypto').randomBytes(16).toString('hex');
+    }
+  }
+}
+if ((HOST === '0.0.0.0' || HOST === '::') && !TOKEN) {
+  TOKEN = require('crypto').randomBytes(16).toString('hex');
+}
+
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -31,6 +51,27 @@ function isAllowed(filePath) {
 }
 
 http.createServer((req, res) => {
+  // Token authentication (when binding to public interface)
+  if (TOKEN) {
+    let qIdx = req.url.indexOf('?');
+    let hasToken = false;
+    if (qIdx !== -1) {
+      let qs = req.url.substring(qIdx + 1);
+      let pairs = qs.split('&');
+      for (let pi = 0; pi < pairs.length; pi++) {
+        let kv = pairs[pi].split('=');
+        if (decodeURIComponent(kv[0]) === 'token' && kv[1] === TOKEN) {
+          hasToken = true;
+          break;
+        }
+      }
+    }
+    if (!hasToken) {
+      res.writeHead(401, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('401 Unauthorized — 请在 URL 后添加 ?token=' + TOKEN);
+    }
+  }
+
   let url = req.url === '/' ? '/dashboard/dashboard.html' : req.url;
   url = url.replace(/^\/(css|js)\//, '/dashboard/$1/');
 
@@ -54,7 +95,8 @@ http.createServer((req, res) => {
     res.writeHead(500, { 'Content-Type': 'text/plain' });
     res.end('500: ' + e.message);
   }
-}).listen(PORT, () => {
-  console.log('Sandtable: http://localhost:' + PORT);
+}).listen(PORT, HOST, () => {
+  console.log('Sandtable: http://' + HOST + ':' + PORT);
+  if (TOKEN) console.log('Token: ' + TOKEN + '  (访问需携带 ?token=' + TOKEN + ')');
   console.log('Project:', ROOT);
 });

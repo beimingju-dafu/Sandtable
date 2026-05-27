@@ -1,4 +1,4 @@
-# Sandtable v0.3.0 安装使用手册
+# Sandtable v0.4.0 安装使用手册
 
 > AI 编程项目可视化指挥面板 — 双视图 dashboard，多源数据融合
 
@@ -8,7 +8,7 @@
 
 Sandtable 是一套 AI 编程项目的**可视化指挥面板工具包**，核心功能：
 
-- **双视图仪表盘**：左侧静态 doc 树（9 大分类）+ 右侧动态事件流（7 大类时间轴）
+- **双视图仪表盘**：左侧静态 doc 树（8 大分类）+ 右侧动态事件流（7 大类时间轴）
 - **多源数据融合**：git log + docs/*.md SUMMARY 块 + conventions + 手动事件记录
 - **多种驱动方式**：手动命令 / serve + watch 自动 rebuild / git hooks 触发
 - **事件日志系统**：7 种事件类型、3 级优先级、线程关联、审计日志
@@ -88,6 +88,7 @@ sandtable init --apply --inject-agents-md     # 注入事件日志规则到主�
 - 在匹配的目录下创建 `sandtable-event-log` 规则文件
 - 创建 `.sandtable/config.json` + `.sandtable/event-log.jsonl`（空容器）
 - 创建项目级 `.sandtable.json` 配置模板
+- **自动追加 `.gitignore` 条目**（`data/`、`.sandtable/token-log.jsonl`、`.sandtable/audit.log`），用 `# sandtable:begin/end` 标记包裹，`uninstall` 时自动擦除
 - `--hooks` 安装 Claude Code SessionStart 强提醒 hook
 - `--inject-agents-md`（可选）注入事件日志规则到 `CLAUDE.md` / `AGENTS.md`
 
@@ -126,13 +127,22 @@ sandtable build [projectRoot]
 ### 4.4 `sandtable serve` — 启动仪表盘
 
 ```bash
-sandtable serve [port] [--watch]
+sandtable serve [port] [--watch] [--host <ip>] [--token <token>]
 
 # 示例
-sandtable serve                  # 默认端口 5199
-sandtable serve 8080             # 自定义端口
-sandtable serve 3000 --watch     # 启动 watch 模式
+sandtable serve                        # 默认 127.0.0.1:5199（仅本机访问）
+sandtable serve 8080                   # 自定义端口
+sandtable serve 5199 --watch           # 启动 watch 模式
+sandtable serve 5199 --host 0.0.0.0    # 暴露公网（自动生成 token）
+sandtable serve 5199 --host 0.0.0.0 --token my-secret  # 指定 token
 ```
+
+**安全设计**：
+- **默认绑定 `127.0.0.1`**，仅本机可访问，不会暴露到网络
+- `--host 0.0.0.0` 暴露公网时，**强制要求 token 认证**（未指定 `--token` 则自动生成随机 token）
+- token 需作为查询参数传递：`http://host:5199/?token=<your-token>`
+- token 自动持久化到 `.sandtable/.token`，重启不变；`init --apply` 会自动将其加入 `.gitignore`
+- ⚠️ token 出现在 URL 中，请勿截图或分享含 token 的 URL
 
 **watch 模式**：自动监控以下目录/文件的变更，变更后 300ms 自动 rebuild：
 - `docs/` 目录（递归）
@@ -272,7 +282,13 @@ my-project/
 
 # 安装 hooks
 sh harness/install-hooks.sh /path/to/your/project
+
+# 如果已有非 sandtable hook，脚本会拒绝覆盖
+# 手动合并后或确认覆盖：
+sh harness/install-hooks.sh /path/to/your/project --force
 ```
+
+**冲突检测**：如果 `.git/hooks/post-commit` 或 `post-merge` 已存在且不包含 sandtable，脚本默认拒绝覆盖并显示已有 hook 内容预览。使用 `--force` 可强制追加。
 
 安装后：
 - `post-commit` → 每次 commit 后自动 rebuild
@@ -282,19 +298,18 @@ sh harness/install-hooks.sh /path/to/your/project
 
 ## 7. 仪表盘 UI 指南
 
-### 左侧面板 — 静态 Doc 树（9 大分类）
+### 左侧面板 — 静态 Doc 树（8 大分类）
 
-| # | 分类 | 内容 |
-|---|------|------|
-| 1 | 路线图与进度 | 里程碑状态、任务完成度 |
-| 2 | 待办清单 | 已发现但未排入计划的优化点 |
-| 3 | 决策 | 为什么这么做（decisions） |
-| 4 | 业务规格 | 系统长什么样（specs/refactors） |
-| 5 | 协作纪律 | 怎么协作（skills/agents） |
-| 6 | 运维与基建 | 跑哪里/怎么部署 |
-| 7 | 分支优化 | 非 roadmap 的支线优化、bug 修复 |
-| 8 | 历史档案 | 走过什么路（journal/archive） |
-| 9 | 工具模板 | 模板与脚手架文件 |
+| # | 分类 | 内容 | 数据来源 |
+|---|------|------|---------|
+| 1 | 路线图与进度 | 里程碑、任务、分支优化、bug 修复 | `phase/milestone/task/optimization` 类型文件 + git log |
+| 2 | 待办清单 | 已发现但未排入计划的优化点 | 仪表盘虚拟节点（聚合未关联 roadmap 的事件） |
+| 3 | 决策记录 | 为什么这么做 | 日期前缀文件 `YYYY-MM-DD-*.md` + refactor spec |
+| 4 | 业务规格 | 系统长什么样 | 全大写文件 `API_SPEC.md` + 小写_下划线文件 + prompt |
+| 5 | 协作纪律 | 怎么协作 | `docs/convention/` + SUMMARY `convention` 类型 |
+| 6 | 运维与基建 | 跑哪里/怎么部署 | 数字前缀文件 `01-deploy.md` + agent/runbook 类型 |
+| 7 | 历史档案 | 走过什么路 | `docs/archive/`、`docs/journal/` + handover 类型 |
+| 8 | 工具模板 | 模板与脚手架 | `_` 前缀 .md 文件（如 `_template.md`） |
 
 - 点击树节点 → 右侧事件流自动筛选关联事件
 - 节点卡片显示数量徽标
@@ -318,7 +333,7 @@ sh harness/install-hooks.sh /path/to/your/project
 
 ```json
 {
-  "version": "0.3.0",
+  "version": "0.4.0",
   "paths": {
     "convention": "docs/convention",
     "spec": "docs/specs",
@@ -356,7 +371,43 @@ sh harness/install-hooks.sh /path/to/your/project
 
 ---
 
-## 10. 常见问题
+## 10. 安全边界与宿主项目声明
+
+Sandtable 运行在你的项目目录中，它如何对待你的代码和数据：
+
+### 10.1 只读边界
+
+Sandtable **只读取**以下内容，**绝不修改**你的项目文件（`init --apply` / `uninstall --apply` 除外）：
+
+| 读取对象 | 用途 |
+|---------|------|
+| `docs/*.md` | 提取 SUMMARY 块、标题、分类元数据 |
+| `.git/` | 读取 git log 生成事件时间轴（可选） |
+| `.sandtable/event-log.jsonl` | 手动事件记录 |
+| `.sandtable.json` | 项目配置 |
+
+### 10.2 绝不外泄
+
+- `serve` 仅暴露 `dashboard/` + `data/` 两个目录，拒绝访问 `.git`、`.env`、`node_modules`、密钥文件（`.pem`、`.pfx`、`credentials`）
+- **不联网**：不向任何外部服务器发送数据，无遥测，无分析追踪
+- **不写项目文件**：所有生成物写入 `data/` 和 `.sandtable/` 目录
+
+### 10.3 serve 网络安全
+
+- **默认绑定 `127.0.0.1`**：仅本机可访问，不暴露到局域网或公网
+- **公网暴露需 token**：`--host 0.0.0.0` 时强制要求 `--token`（未指定则自动生成随机 32 位 hex token）
+- token 通过 URL 查询参数传递：`?token=<your-token>`
+- 生产环境建议在 nginx/Caddy 反代层做认证，而非直接暴露 sandtable 端口
+
+### 10.4 注入标记可逆
+
+- `init --inject-agents-md` 使用 `<!-- sandtable:begin -->...<!-- sandtable:end -->` 标记包裹
+- `uninstall --apply` 精确识别并擦除，不残留
+- 手动添加的内容不会被误删
+
+---
+
+## 11. 常见问题
 
 **Q: build 后 data 目录为空或统计为 0？**
 确保 `docs/` 目录下有 .md 文件，且文件包含 SUMMARY 块（HTML 注释格式）。
@@ -368,4 +419,25 @@ sh harness/install-hooks.sh /path/to/your/project
 双轨合并机制自动去重：JSONL 手动事件优先，同 ref 的 git 事件不会重复生成。
 
 **Q: 如何修改事件优先级？**
-优先级由 `classifyEventPriority()` 自动计算，规则：high → 必记、medium → 应记、low → 可记。手动事件可通过 `impact` 参数控制。
+优先级由 `classifyEventPriority()` 自动计算，规则：high → 必记、medium → 应记、low → 可记。手动事件可通过 `--impact` 参数控制。
+
+---
+
+## 12. 版本迁移说明
+
+### v0.3.x → v0.4.0 分类体系变更
+
+v0.4.0 将 doc 树分类从 9 类缩减为 8 类（"分支优化"合并入"路线图与进度"），elementType 映射有变更：
+
+| 变更 | 旧值 (v0.3.1) | 新值 (v0.4.0) |
+|------|-------------|-------------|
+| `optimization` 分类 | `optimize`（独立分类） | `roadmap`（路线图与进度） |
+| `backlog` 分类 | `todo` | `roadmap` |
+| `todo` 分类 | `todo`（独立分类） | `roadmap`（待办清单作为虚拟节点保留在仪表盘） |
+| 分类总数 | 9 类 | 8 类 |
+
+**影响**：
+- `data/timeline.json` 中 element 的 `category` 字段值会变化（`optimize`、`todo` → `roadmap`）
+- 如有外部脚本消费 `category` 字段，请更新匹配逻辑
+- 仪表盘筛选栏"分支"按钮已移除，使用"路线图"筛选可覆盖原分支优化条目
+- v0.3.x 的 `data/` 目录建议删除后重新 `sandtable build`

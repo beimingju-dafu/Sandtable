@@ -1,6 +1,6 @@
 {
   "name": "sandtable",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "AI 编程项目可视化指挥面板 — 双视图 dashboard，多源数据融合",
   "main": "src/cli/sandtable.js",
   "bin": {

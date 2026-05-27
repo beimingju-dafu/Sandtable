@@ -8,7 +8,7 @@ const { exec } = require('child_process');
 const { scan } = require('../scanner/scan');
 const { build, EVENT_TYPES, classifyEventPriority } = require('../builder/build');
 
-const VERSION = '0.3.1';
+const VERSION = '0.4.0';
 const command = process.argv[2] || 'help';
 const root = process.argv[3] || process.cwd();
 
@@ -279,6 +279,79 @@ function removeFromMainDoc(filePath, dryRun) {
   return true;
 }
 
+// ---- appendToGitignore: 自动追加 sandtable 条目到 .gitignore ----
+// 使用 # sandtable:begin/end 标记包裹，uninstall 时精确擦除
+function appendToGitignore(projectRoot, dryRun) {
+  var gitignorePath = path.join(projectRoot, '.gitignore');
+  var beginMark = '# sandtable:begin';
+  var endMark = '# sandtable:end';
+  var existing = '';
+  if (fs.existsSync(gitignorePath)) {
+    existing = fs.readFileSync(gitignorePath, 'utf-8');
+    if (existing.indexOf(beginMark) !== -1) {
+      if (!dryRun) console.log('  - .gitignore 已有 sandtable 标记，跳过');
+      return false;
+    }
+  }
+
+  var block = [
+    '',
+    beginMark,
+    '# Sandtable 自动生成条目 — 请勿手动编辑此块',
+    'data/',
+    '.sandtable/token-log.jsonl',
+    '.sandtable/audit.log',
+    '.sandtable/.token',
+    endMark,
+    '',
+  ].join('\n');
+
+  if (dryRun) {
+    console.log('  [DRY-RUN] 将追加到 .gitignore:');
+    console.log('  --- diff ---');
+    console.log('  + ' + block.replace(/\n/g, '\n  + '));
+    console.log('  --- end ---');
+    return true;
+  }
+
+  writeWithBackup(gitignorePath, existing + block);
+  return true;
+}
+
+// ---- removeFromGitignore: uninstall 时擦除 sandtable gitignore 块 ----
+function removeFromGitignore(projectRoot, dryRun) {
+  var gitignorePath = path.join(projectRoot, '.gitignore');
+  var beginMark = '# sandtable:begin';
+  var endMark = '# sandtable:end';
+
+  if (!fs.existsSync(gitignorePath)) return false;
+
+  var content = fs.readFileSync(gitignorePath, 'utf-8');
+  var beginIdx = content.indexOf(beginMark);
+  var endIdx = content.indexOf(endMark);
+
+  if (beginIdx === -1 || endIdx === -1) return false;
+
+  var beforeBegin = content.lastIndexOf('\n', beginIdx);
+  if (beforeBegin === -1) beforeBegin = 0;
+
+  var afterEnd = endIdx + endMark.length;
+  if (content[afterEnd] === '\n') afterEnd++;
+  if (content[afterEnd] === '\n') afterEnd++; // consume trailing blank line
+
+  if (dryRun) {
+    console.log('  [DRY-RUN] 将从 .gitignore 移除 sandtable 块:');
+    console.log('  --- to remove ---');
+    console.log(content.substring(beforeBegin, afterEnd).replace(/^/gm, '  - '));
+    console.log('  --- end ---');
+    return true;
+  }
+
+  var cleaned = content.substring(0, beforeBegin) + content.substring(afterEnd);
+  writeWithBackup(gitignorePath, cleaned);
+  return true;
+}
+
 // ---- writeClaudeCodeHook: 创建 SessionStart 强提醒 hook ----
 function writeClaudeCodeHook(projectRoot, lang) {
   var hooksDir = path.join(projectRoot, '.claude', 'hooks');
@@ -432,7 +505,7 @@ function initCommand(projectRoot, applyMode, lang, hooksMode, injectAgentsMd) {
 
   // 2. Write .sandtable/config.json
   var config = {
-    version: '0.3.1',
+    version: '0.4.0',
     createdAt: new Date().toISOString(),
     projectRoot: projectRoot,
     paths: {
@@ -508,6 +581,13 @@ function initCommand(projectRoot, applyMode, lang, hooksMode, injectAgentsMd) {
   if (hooksMode && hasClaudeEnv) {
     writeClaudeCodeHook(projectRoot, lang);
     console.log('  ✓ 安装 SessionStart 强提醒 hook → .claude/hooks/sandtable-reminder.sh');
+  }
+
+  // 8. Append sandtable entries to .gitignore (auto, always)
+  var gitignoreDryRun = !applyMode;
+  appendToGitignore(projectRoot, gitignoreDryRun);
+  if (applyMode && fs.existsSync(path.join(projectRoot, '.gitignore'))) {
+    console.log('  ✓ 追加 sandtable 条目至 .gitignore');
   }
 
   console.log('');
@@ -592,7 +672,9 @@ function enableWatchMode(projectRoot) {
   }
 }
 
-function startServer(projectRoot, port, openBrowser, watchMode) {
+function startServer(projectRoot, port, openBrowser, watchMode, host, token) {
+  host = host || '127.0.0.1';
+  token = token || '';
   const MIME = {
     '.html': 'text/html; charset=utf-8',
     '.css': 'text/css; charset=utf-8',
@@ -629,6 +711,27 @@ function startServer(projectRoot, port, openBrowser, watchMode) {
   }
 
   http.createServer(function(req, res) {
+    // Token authentication (when binding to public interface)
+    if (token) {
+      var qIdx = req.url.indexOf('?');
+      var hasToken = false;
+      if (qIdx !== -1) {
+        var qs = req.url.substring(qIdx + 1);
+        var pairs = qs.split('&');
+        for (var pi = 0; pi < pairs.length; pi++) {
+          var kv = pairs[pi].split('=');
+          if (decodeURIComponent(kv[0]) === 'token' && kv[1] === token) {
+            hasToken = true;
+            break;
+          }
+        }
+      }
+      if (!hasToken) {
+        res.writeHead(401, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end('401 Unauthorized — 请在 URL 后添加 ?token=' + token);
+      }
+    }
+
     var url = req.url === '/' ? '/dashboard/dashboard.html' : req.url;
     url = url.replace(/^\/(css|js)\//, '/dashboard/$1/');
 
@@ -666,9 +769,12 @@ function startServer(projectRoot, port, openBrowser, watchMode) {
       res.writeHead(500, { 'Content-Type': 'text/plain' });
       res.end('500: ' + e.message);
     }
-  }).listen(port, function() {
-    console.log('Sandtable v' + VERSION + ' — http://localhost:' + port);
+  }).listen(port, host, function() {
+    console.log('Sandtable v' + VERSION + ' — http://' + host + ':' + port);
     console.log('Project: ' + projectRoot);
+    if (token) {
+      console.log('Token: ' + token + '  (访问需携带 ?token=' + token + ')');
+    }
 
     if (watchMode) enableWatchMode(projectRoot);
 
@@ -731,7 +837,40 @@ switch (command) {
   case 'serve': {
     var port = parseInt(process.argv[3], 10) || 5199;
     var watchMode = process.argv.indexOf('--watch') !== -1;
-    startServer(process.cwd(), port, true, watchMode);
+
+    // Parse --host (default: 127.0.0.1, safe by default)
+    var hostIdx = process.argv.indexOf('--host');
+    var host = '127.0.0.1';
+    if (hostIdx !== -1 && process.argv[hostIdx + 1] && process.argv[hostIdx + 1].indexOf('--') !== 0) {
+      host = process.argv[hostIdx + 1];
+    }
+
+    // Parse --token (required when binding to 0.0.0.0)
+    var tokenIdx = process.argv.indexOf('--token');
+    var token = '';
+    var tokenPath = path.join(process.cwd(), '.sandtable', '.token');
+    if (tokenIdx !== -1) {
+      var nextArg = process.argv[tokenIdx + 1];
+      if (nextArg && nextArg.indexOf('--') !== 0) {
+        token = nextArg;
+        // Persist user-provided token
+        try { fs.writeFileSync(tokenPath, token, 'utf-8'); } catch(e) {}
+      } else {
+        token = require('crypto').randomBytes(16).toString('hex');
+        try { fs.writeFileSync(tokenPath, token, 'utf-8'); } catch(e) {}
+      }
+    }
+    if ((host === '0.0.0.0' || host === '::') && !token) {
+      // Try to load persisted token first
+      try { if (fs.existsSync(tokenPath)) token = fs.readFileSync(tokenPath, 'utf-8').trim(); } catch(e) {}
+      if (!token) {
+        token = require('crypto').randomBytes(16).toString('hex');
+        try { fs.writeFileSync(tokenPath, token, 'utf-8'); } catch(e) {}
+      }
+      console.log('⚠ 绑定 ' + host + ' 将暴露服务到网络，token: ' + token);
+    }
+
+    startServer(process.cwd(), port, true, watchMode, host, token);
     break;
   }
       case 'event-log': {
@@ -1062,6 +1201,18 @@ case 'token-log': {
       console.log('主文档中未找到 sandtable 注入标记。');
     }
 
+    // Check for sandtable gitignore block
+    var gitignorePath = path.join(projectRoot, '.gitignore');
+    if (fs.existsSync(gitignorePath)) {
+      var giContent = fs.readFileSync(gitignorePath, 'utf-8');
+      if (giContent.indexOf('# sandtable:begin') !== -1) {
+        if (dryRun) {
+          console.log('');
+          removeFromGitignore(projectRoot, true);
+        }
+      }
+    }
+
     if (dryRun) {
       console.log('');
       console.log('以上为 dry-run 预览。要实际删除，请运行:');
@@ -1069,6 +1220,7 @@ case 'token-log': {
       console.log('');
       console.log('注意：');
       console.log('  - sandtable 注入标记 (<!-- sandtable:begin/end -->) 可被 uninstall --apply 精确擦除');
+      console.log('  - .gitignore 中 sandtable 条目 (# sandtable:begin/end) 也会被移除');
       console.log('  - 如果你在 AGENTS.md/CLAUDE.md 中手动添加了其他 sandtable 内容，请自行删除');
       break;
     }
@@ -1081,6 +1233,10 @@ case 'token-log': {
         if (removed) console.log('  ✓ 从 ' + mainDocs[i] + ' 移除 sandtable 注入块');
       }
     }
+
+    // --apply: remove sandtable gitignore block
+    var giRemoved = removeFromGitignore(projectRoot, false);
+    if (giRemoved) console.log('  ✓ 从 .gitignore 移除 sandtable 条目');
 
     // --apply: delete files
     console.log('');
@@ -1134,7 +1290,7 @@ case 'token-log': {
     console.log('  sandtable init       [--apply] [--lang zh|en]  扫描环境 + 准备规则文件');
     console.log('  sandtable scan       [projectRoot]             扫描文档目录');
     console.log('  sandtable build      [projectRoot]             生成 data/*.json');
-    console.log('  sandtable serve      [port] [--watch]          启动服务 + 打开浏览器');
+    console.log('  sandtable serve      [port] [--watch] [--host <ip>] [--token <token>]  启动服务 + 打开浏览器');
     console.log('  sandtable summarize  [projectRoot]             列出缺少摘要块的文件');
     console.log('  sandtable event-log  <typeId> <title> [...]    记录人机协同事件');
     console.log('  sandtable token-log  <skill> <in> <out> [...]  追加 token 消耗日志');

@@ -48,7 +48,7 @@ const PRIMARY_TYPES = new Set([
 // §10 libero PM 视角 — 9 大分类
 // Primary-only 类别 (roadmap, decision) 不出现在 filterType checkbox 中
 const DISPLAY_CATEGORIES = {
-  roadmap:    { label: '路线图与进度', elementTypes: ['phase', 'milestone', 'task', 'subtask', 'roadmap', 'backlog'] },
+  roadmap:    { label: '路线图与进度', elementTypes: ['phase', 'milestone', 'task', 'subtask', 'roadmap', 'backlog', 'optimization', 'todo'] },
   decision:   { label: '决策记录',     elementTypes: ['decision', 'refactor'] },
   spec:       { label: '业务规格',     elementTypes: ['spec', 'intent', 'prompt'] },
   convention: { label: '协作纪律',     elementTypes: ['convention'] },
