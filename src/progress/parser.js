@@ -195,9 +195,10 @@ function parseStatusLineSource(source, projectRoot) {
 
 // ---- Build tracks from progressSources config ----
 function buildTracks(progressSources, projectRoot) {
+  const sources = progressSources || [];
   const tracks = [];
 
-  for (const ps of (progressSources || [])) {
+  for (const ps of sources) {
     const track = {
       id: ps.track,
       label: ps.label || ps.track,
@@ -279,7 +280,7 @@ function buildTracks(progressSources, projectRoot) {
 
   // Extract current node from execution-plan content
   let currentNode = null;
-  const epSource = progressSources.find(ps =>
+  const epSource = sources.find(ps =>
     ps.source && ps.source.file &&
     ps.source.file.includes('execution-plan')
   );
