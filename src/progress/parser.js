@@ -3,6 +3,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { globToRegex } = require('../contract/loader');
 
 // ---- Parse a Markdown table anchored at a specific heading ----
 function parseTableAtAnchor(content, anchor) {
@@ -23,6 +24,7 @@ function parseTableAtAnchor(content, anchor) {
     // Stop at next same-level or higher heading
     if (inTarget && /^##\s/.test(line) && !line.trim().startsWith(anchor)) {
       if (rows.length > 0) break;
+      inTarget = false;  // No table found in this section, stop looking
     }
     if (inTarget && /^#\s/.test(line) && rows.length > 0) break;
 
@@ -77,7 +79,7 @@ function normalizeStatus(rawStatus, statusMap) {
 }
 
 // ---- Parse progress from a table source ----
-function parseTableSource(source, content, projectRoot) {
+function parseTableSource(source, projectRoot) {
   const { file, anchor } = source;
   const filePath = path.join(projectRoot, file);
   if (!fs.existsSync(filePath)) return null;
@@ -119,7 +121,6 @@ function parseStatusLineSource(source, projectRoot) {
     }
   } else if (source.glob) {
     // Multi-file glob mode
-    const { globToRegex } = require('../contract/loader');
     const re = globToRegex(source.glob);
 
     // Walk docs/ for matching files
@@ -145,8 +146,6 @@ function parseStatusLineSource(source, projectRoot) {
     const { regex: sRegex, itemPattern: sItemPattern, statusMap } = source.statusLinePattern || {};
     if (!sRegex) return results;
 
-    const statusRe = new RegExp(sRegex, 'g');
-
     for (const filePath of allFiles) {
       const rel = path.relative(projectRoot, filePath).replace(/\\/g, '/');
       if (!re.test(rel)) continue;
@@ -170,8 +169,12 @@ function parseStatusLineSource(source, projectRoot) {
             const ctxStart = Math.max(0, lines.indexOf(line) - 5);
             const ctxEnd = Math.min(lines.length, lines.indexOf(line) + 5);
             const ctx = lines.slice(ctxStart, ctxEnd).join('\n');
-            const itemMatch = ctx.match(itemRe);
-            if (itemMatch) itemId = itemMatch[0];
+            let itemMatch;
+            while ((itemMatch = itemRe.exec(ctx)) !== null) {
+              // Prefer capture group if present, otherwise full match
+              itemId = itemMatch[1] || itemMatch[0];
+              break; // Take first match
+            }
           }
           if (!itemId && date) itemId = path.basename(filePath, '.md');
 
@@ -204,7 +207,7 @@ function buildTracks(progressSources, projectRoot) {
 
     if (ps.source && ps.tableMap) {
       // Table source (e.g. execution-plan §5.2)
-      const parsed = parseTableSource(ps.source, null, projectRoot);
+      const parsed = parseTableSource(ps.source, projectRoot);
       if (parsed) {
         const { rows } = parsed;
         const { milestoneCol, taskCol, titleCol, actorCol, statusCol, batchCol } = ps.tableMap;
