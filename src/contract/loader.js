@@ -31,32 +31,33 @@ function loadContract(projectRoot) {
   const configPath = path.join(projectRoot, '.sandtable.json');
   let userContract = null;
 
+  let config = {
+    _progressSources: [],
+    _events: { gitLog: true, maxGitLogEntries: 100 },
+    _exclude: null
+  };
+
   if (fs.existsSync(configPath)) {
     try {
-      const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+      config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
       if (config.docContract) {
         userContract = config.docContract;
       }
       config._progressSources = config.progressSources || [];
       config._events = config.events || { gitLog: true, maxGitLogEntries: 100 };
       config._exclude = config.exclude || null;
-      return { contract: userContract, config };
     } catch (e) {
       // Config parse error — fall through to default
     }
   }
 
-  // Fallback: built-in default contract
-  const defaultPath = path.join(__dirname, 'default-contract.json');
-  const defaultContract = JSON.parse(fs.readFileSync(defaultPath, 'utf-8'));
-  return {
-    contract: defaultContract,
-    config: {
-      _progressSources: [],
-      _events: { gitLog: true, maxGitLogEntries: 100 },
-      _exclude: null
-    }
-  };
+  // Fallback: built-in default contract when no user contract found
+  if (!userContract) {
+    const defaultPath = path.join(__dirname, 'default-contract.json');
+    userContract = JSON.parse(fs.readFileSync(defaultPath, 'utf-8'));
+  }
+
+  return { contract: userContract, config };
 }
 
 // ---- Classify a single file by docContract ----
