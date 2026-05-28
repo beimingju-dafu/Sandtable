@@ -3,7 +3,9 @@
 
 const fs = require('fs');
 const path = require('path');
-const { scan, loadConfig, normalizeCategory, DISPLAY_CATEGORIES, PRIMARY_CATEGORIES } = require('../scanner/scan');
+const { scan, loadConfig } = require('../scanner/scan');
+const { buildTracks } = require('../progress/parser');
+const { loadContract } = require('../contract/loader');
 
 // ---- Markdown Table Parser (unchanged from v1) ----
 function parseMarkdownTables(content) {
@@ -30,201 +32,45 @@ function parseMarkdownTables(content) {
   return results;
 }
 
-// ---- Primary Tree Builder ----
-function buildPrimaryTree(planFiles, allFiles, projectRoot) {
+// ---- Tracks to Elements (converts parser output to timeline element format) ----
+function tracksToElements(tracks, files) {
   const elements = [];
-
-  // Collect task rows from task-board-like files
-  const taskRows = [];
-  for (const pf of planFiles) {
-    const fp = path.join(projectRoot, pf.path);
-    if (!fs.existsSync(fp)) continue;
-    const content = fs.readFileSync(fp, 'utf-8');
-    const tables = parseMarkdownTables(content);
-    const hasTaskCols = tables.length > 0 &&
-      (Object.keys(tables[0]).some(k => /任务|task|#/.test(k)));
-    if (hasTaskCols) {
-      for (const row of tables) {
-        taskRows.push({ ...row, _source: pf.path });
-      }
+  for (const track of tracks) {
+    for (const phase of track.phases) {
+      elements.push({
+        id: 'ms-' + track.id + '-' + phase.id.replace(/[^a-zA-Z0-9]/g, '-'),
+        kind: 'primary',
+        elementType: 'milestone',
+        category: 'roadmap',
+        name: phase.name,
+        status: phase.status,
+        timeGroup: 'current',
+        timeLabel: phase.batch || '',
+        date: phase.date || null,
+        source: { file: track.source, title: phase.name },
+        summary: '',
+        tags: [track.id],
+        related: [],
+        children: (phase.tasks || []).map(t => ({
+          id: 'task-' + t.id.replace(/[^a-zA-Z0-9]/g, '-'),
+          kind: 'primary',
+          elementType: 'subtask',
+          category: 'roadmap',
+          name: t.title,
+          status: t.status,
+          timeGroup: 'current',
+          timeLabel: '',
+          date: null,
+          source: { file: track.source, title: t.title },
+          summary: '',
+          tags: [track.id, t.actor].filter(Boolean),
+          related: [],
+          children: [],
+        })),
+        order: elements.length + 1,
+      });
     }
   }
-
-  // Build phases from milestone/plan files with markdown tables
-  const milestoneFiles = planFiles.filter(f =>
-    f.elementType === 'milestone' ||
-    (f.summary && f.summary.type === 'milestone')
-  );
-
-  for (const mf of milestoneFiles) {
-    const fp = path.join(projectRoot, mf.path);
-    if (!fs.existsSync(fp)) continue;
-    const content = fs.readFileSync(fp, 'utf-8');
-    const rows = parseMarkdownTables(content);
-
-    const milestones = rows.map((row, i) => {
-      const keys = Object.keys(row);
-      const milestoneName = row[keys[0]] || '';
-      const version = row[keys[1]] || '';
-      const signal = row[keys[2]] || '';
-      const statusRaw = (row[keys[3]] || 'pending').toLowerCase();
-      const status = statusRaw.includes('in_progress') ? 'in_progress'
-        : statusRaw.includes('complete') ? 'completed'
-        : statusRaw.includes('block') ? 'blocked'
-        : 'pending';
-
-      // Match subtasks from task board
-      const subtasks = taskRows
-        .filter(tr => {
-          const taskName = tr[Object.keys(tr)[1]] || tr[Object.keys(tr)[0]] || '';
-          return taskName.includes(milestoneName) ||
-            milestoneName.includes(taskName.substring(0, 6));
-        })
-        .slice(0, 3)
-        .map(tr => {
-          const tKeys = Object.keys(tr);
-          const statusKey = tKeys.find(k => /状态|status/i.test(k));
-          const statusCol = statusKey ? tr[statusKey] : (tr[tKeys[4]] || tr[tKeys[3]] || '');
-          const isCompleted = /✅|\[x\]|completed|complete/i.test(statusCol);
-          const isInProgress = /⏳|\[\s*\]|in.progress/i.test(statusCol);
-          const typeKey = tKeys.find(k => /类型|type/i.test(k));
-          const typeCol = typeKey ? tr[typeKey] : (tr[tKeys[3]] || tr[tKeys[2]] || '');
-          return {
-            id: tr[tKeys[0]] || '',
-            name: tr[tKeys[1]] || tr[tKeys[0]] || '',
-            status: isCompleted ? 'completed' : isInProgress ? 'in_progress' : 'pending',
-            kind: 'primary',
-            elementType: 'subtask',
-            timeGroup: 'current',
-            timeLabel: '',
-            date: null,
-            source: { file: tr._source || mf.path, title: mf.title },
-            summary: '',
-            tags: [],
-            related: [],
-            children: [],
-          };
-        });
-
-      return {
-        id: 'ms-' + (milestoneName.replace(/^M/, '').substring(0, 10) || `M${i + 1}`),
-        kind: 'primary',
-        elementType: 'milestone',
-        category: 'roadmap',
-        name: version ? `${milestoneName} (${version})` : milestoneName,
-        status,
-        timeGroup: 'current',
-        timeLabel: signal,
-        date: mf.date || null,
-        source: { file: mf.path, title: mf.title },
-        summary: '',
-        tags: [],
-        related: [],
-        children: subtasks,
-        order: i + 1,
-      };
-    });
-
-    elements.push({
-      id: 'phase-' + (elements.length + 1),
-      kind: 'primary',
-      elementType: 'phase',
-      category: 'roadmap',
-      name: mf.summary ? mf.summary.summary : mf.title,
-      status: mf.summary ? mf.summary.status : 'in_progress',
-      timeGroup: 'current',
-      timeLabel: '',
-      date: mf.date || null,
-      source: { file: mf.path, title: mf.title },
-      summary: mf.summary ? (mf.summary.summary || '') : '',
-      tags: mf.summary ? (mf.summary.tags || []) : [],
-      related: mf.summary ? (mf.summary.related || []) : [],
-      children: milestones,
-      order: elements.length + 1,
-    });
-  }
-
-  // Fallback: default phase from any plan-category files with summaries
-  if (elements.length === 0 && planFiles.length > 0) {
-    const tasks = planFiles
-      .filter(f => f.summary)
-      .map(f => ({
-        id: 'task-' + f.path.replace(/[/.]/g, '-'),
-        kind: 'primary',
-        elementType: 'task',
-        category: 'roadmap',
-        name: f.summary.summary,
-        status: f.summary.status || 'pending',
-        timeGroup: 'current',
-        timeLabel: '',
-        date: f.date || null,
-        source: { file: f.path, title: f.title },
-        summary: f.summary.summary || '',
-        tags: f.summary.tags || [],
-        related: f.summary.related || [],
-        children: [],
-      }));
-
-    elements.push({
-      id: 'phase-default',
-      kind: 'primary',
-      elementType: 'phase',
-      category: 'roadmap',
-      name: '当前阶段',
-      status: 'in_progress',
-      timeGroup: 'current',
-      timeLabel: '',
-      date: null,
-      source: { file: '', title: '' },
-      summary: '',
-      tags: [],
-      related: [],
-      children: [{
-        id: 'ms-current',
-        kind: 'primary',
-        elementType: 'milestone',
-        category: 'roadmap',
-        name: '进行中',
-        status: 'in_progress',
-        timeGroup: 'current',
-        timeLabel: '',
-        date: null,
-        source: { file: '', title: '' },
-        summary: '',
-        tags: [],
-        related: [],
-        children: tasks,
-        order: 1,
-      }],
-      order: 1,
-    });
-  }
-
-  // Extract conclusion elements from files with type=conclusion
-  const conclusionFiles = allFiles.filter(f =>
-    f.elementType === 'conclusion' ||
-    (f.summary && f.summary.type === 'conclusion')
-  );
-  for (const cf of conclusionFiles) {
-    elements.push({
-      id: 'conclusion-' + cf.path.replace(/[/.]/g, '-'),
-      kind: 'primary',
-      elementType: 'conclusion',
-      category: 'roadmap',
-      name: cf.title,
-      status: cf.summary ? (cf.summary.status || 'completed') : 'completed',
-      timeGroup: 'past',
-      timeLabel: cf.date || '',
-      date: cf.date || null,
-      source: { file: cf.path, title: cf.title },
-      summary: cf.summary ? (cf.summary.summary || '') : '',
-      tags: cf.summary ? (cf.summary.tags || []) : [],
-      related: cf.summary ? (cf.summary.related || []) : [],
-      children: [],
-      order: 0,
-    });
-  }
-
   return elements;
 }
 
@@ -278,25 +124,29 @@ function classifyTimeGroup(element, timeRules, today) {
 
 // ---- Filter Type Manifest Builder ----
 function buildFilterTypes(files, secondaryTypesDefaultOff) {
-  const secondaryFiles = files.filter(f => f.kind === 'secondary');
-  const catCounts = {};
-
-  for (const f of secondaryFiles) {
-    const cat = normalizeCategory(f.elementType);
-    catCounts[cat] = (catCounts[cat] || 0) + 1;
-  }
-
-  const result = [];
-  for (const [cat, def] of Object.entries(DISPLAY_CATEGORIES)) {
-    // Skip primary-only categories (all their elementTypes are kind=primary, no secondary files)
-    if (PRIMARY_CATEGORIES && PRIMARY_CATEGORIES.has(cat)) continue;
-    const count = catCounts[cat] || 0;
-    if (count > 0) {
-      result.push({ type: cat, label: def.label, count, defaultEnabled: !secondaryTypesDefaultOff });
+  // Derive filter types from actual file data instead of hardcoded constants
+  const filterTypes = [];
+  const seen = new Set();
+  for (const f of files) {
+    const key = f.category + ':' + f.elementType;
+    if (!seen.has(key)) {
+      seen.add(key);
+      filterTypes.push({
+        category: f.category,
+        type: f.elementType,
+        label: (f.category || 'unknown') + ' › ' + (f.elementType || 'unknown'),
+        count: 0,
+        defaultEnabled: !secondaryTypesDefaultOff
+      });
     }
   }
-
-  return result;
+  // Count occurrences
+  for (const f of files) {
+    const key = f.category + ':' + f.elementType;
+    const ft = filterTypes.find(ft => (ft.category + ':' + ft.type) === key);
+    if (ft) ft.count++;
+  }
+  return filterTypes;
 }
 
 // ---- Conventions Builder (auto-extract from docs/conventions/) ----
@@ -768,20 +618,19 @@ function buildTimeline(files, projectRoot, config) {
   const displayCfg = (config && config.display) ? config.display : {};
   const maxBriefLength = displayCfg.maxBriefLength || 200;
 
-  // Step 1: Build primary tree from roadmap-category files
-  const planFiles = files.filter(f =>
-    f.kind === 'primary' && (f.category === 'roadmap' || f.elementType === 'phase' ||
-      f.elementType === 'milestone' || f.elementType === 'roadmap' || f.elementType === 'task' || f.elementType === 'subtask')
-  );
+  // Step 1: Build tracks from progressSources (replaces buildPrimaryTree)
+  const progressSources = (config && config._progressSources) ? config._progressSources : [];
+  const { tracks, currentNode } = buildTracks(progressSources, projectRoot);
+
+  // Convert tracks to elements format for backward compatibility
+  const primaryTree = tracksToElements(tracks, files);
 
   // Also include decision/refactor/conclusion type primary files
   const otherPrimary = files.filter(f =>
-    f.kind === 'primary' && !planFiles.includes(f) &&
+    f.kind === 'primary' &&
     (f.elementType === 'decision' || f.elementType === 'conclusion' ||
      f.elementType === 'refactor' || f.category === 'decision')
   );
-
-  const primaryTree = buildPrimaryTree(planFiles, files, projectRoot);
 
   // Build primary flat list for non-plan primary files
   const primaryFlat = otherPrimary
@@ -844,6 +693,8 @@ function buildTimeline(files, projectRoot, config) {
     elements: allElements,
     events,
     filterTypes,
+    tracks,
+    currentNode,
     display: {
       secondaryTypesDefaultOff: displayCfg.secondaryTypesDefaultOff !== false,
       conventionsManualOnly: displayCfg.conventionsManualOnly !== false,
@@ -882,6 +733,8 @@ function timelineToRoadmapCompat(timeline) {
     updated: timeline.updated,
     brief: timeline.brief,
     phases,
+    tracks: timeline.tracks || [],
+    currentNode: timeline.currentNode || null,
   };
 }
 
@@ -947,7 +800,7 @@ function buildTokenSummary(projectRoot, config) {
 function build(projectRoot) {
   const scanResult = scan(projectRoot);
   const { files } = scanResult;
-  const config = loadConfig(projectRoot);
+  const { config } = loadContract(projectRoot);
 
   const timeline = buildTimeline(files, projectRoot, config);
   const conventions = buildConventions(files, projectRoot);
@@ -1006,10 +859,11 @@ function build(projectRoot) {
 }
 
 module.exports = {
-  build, buildTimeline, buildPrimaryTree, buildSecondaryList,
+  build, buildTimeline, buildSecondaryList,
   classifyTimeGroup, buildFilterTypes, buildConventions,
   buildAgents, timelineToRoadmapCompat, timelineToJournalCompat,
   EVENT_TYPES, classifyEventPriority, buildTokenSummary,
+  buildTracks, tracksToElements,
 };
 
 if (require.main === module) {
