@@ -814,6 +814,43 @@ switch (command) {
     initCommand(process.cwd(), applyMode, lang, hooksMode, injectAgentsMd);
     break;
   }
+  case 'check': {
+    const { check, printCheck } = require('../check/check');
+    const projectRoot = process.argv[3] || process.cwd();
+    const report = check(projectRoot);
+    printCheck(report);
+
+    // Write JSON report
+    const dataDir = require('path').join(projectRoot, 'data');
+    if (!require('fs').existsSync(dataDir)) require('fs').mkdirSync(dataDir, { recursive: true });
+    require('fs').writeFileSync(
+      require('path').join(dataDir, 'check-report.json'),
+      JSON.stringify(report, null, 2)
+    );
+    process.exit(report.passed ? 0 : 1);
+  }
+  case 'test': {
+    const fixtureIdx = process.argv.indexOf('--fixture');
+    if (fixtureIdx === -1) {
+      console.log('用法: sandtable test --fixture <项目路径>');
+      console.log('  以指定项目为 golden fixture 运行回归验证');
+      process.exit(1);
+    }
+    const fixturePath = process.argv[fixtureIdx + 1];
+    if (!fixturePath) {
+      console.log('错误：--fixture 需要指定项目路径');
+      process.exit(1);
+    }
+    // Run the fixture test
+    const testScript = require('path').join(__dirname, '..', '..', 'tests', 'run-libero-validation.js');
+    if (require('fs').existsSync(testScript)) {
+      require(testScript).run(fixturePath);
+    } else {
+      console.log('Fixture test script not found (' + testScript + '). Run from Sandtable repo root.');
+      process.exit(1);
+    }
+    break;
+  }
   case 'summarize': {
     const scanResult = scan(root);
     const missing = scanResult.files.filter(f => !f.hasSummary);
@@ -1291,6 +1328,8 @@ case 'token-log': {
     console.log('  sandtable scan       [projectRoot]             扫描文档目录');
     console.log('  sandtable build      [projectRoot]             生成 data/*.json');
     console.log('  sandtable serve      [port] [--watch] [--host <ip>] [--token <token>]  启动服务 + 打开浏览器');
+    console.log('  sandtable check      [projectRoot]             一致性校验');
+    console.log('  sandtable test       --fixture <path>           golden fixture 回归测试');
     console.log('  sandtable summarize  [projectRoot]             列出缺少摘要块的文件');
     console.log('  sandtable event-log  <typeId> <title> [...]    记录人机协同事件');
     console.log('  sandtable token-log  <skill> <in> <out> [...]  追加 token 消耗日志');
