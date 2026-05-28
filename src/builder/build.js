@@ -3,7 +3,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { scan, loadConfig } = require('../scanner/scan');
+const { scan } = require('../scanner/scan');
 const { buildTracks } = require('../progress/parser');
 const { loadContract } = require('../contract/loader');
 
@@ -33,7 +33,7 @@ function parseMarkdownTables(content) {
 }
 
 // ---- Tracks to Elements (converts parser output to timeline element format) ----
-function tracksToElements(tracks, files) {
+function tracksToElements(tracks) {
   const elements = [];
   for (const track of tracks) {
     for (const phase of track.phases) {
@@ -623,7 +623,7 @@ function buildTimeline(files, projectRoot, config) {
   const { tracks, currentNode } = buildTracks(progressSources, projectRoot);
 
   // Convert tracks to elements format for backward compatibility
-  const primaryTree = tracksToElements(tracks, files);
+  const primaryTree = tracksToElements(tracks);
 
   // Also include decision/refactor/conclusion type primary files
   const otherPrimary = files.filter(f =>
@@ -705,36 +705,73 @@ function buildTimeline(files, projectRoot, config) {
 
 // ---- Backward Compatibility: timeline → roadmap.json ----
 function timelineToRoadmapCompat(timeline) {
-  const phases = [];
-  for (const el of timeline.elements) {
+  var phases = [];
+
+  // New: source phases from tracks when available
+  if (timeline.tracks && timeline.tracks.length > 0) {
+    for (var ti = 0; ti < timeline.tracks.length; ti++) {
+      var track = timeline.tracks[ti];
+      for (var pi = 0; pi < track.phases.length; pi++) {
+        var phase = track.phases[pi];
+        phases.push({
+          id: 'phase-' + track.id + '-' + phase.id.replace(/[^a-zA-Z0-9]/g, '-'),
+          name: phase.name,
+          status: phase.status,
+          order: phases.length + 1,
+          trackId: track.id,
+          milestones: [{
+            id: 'ms-' + track.id + '-' + phase.id.replace(/[^a-zA-Z0-9]/g, '-'),
+            name: phase.name,
+            status: phase.status,
+            owner: phase.batch || '',
+            subtasks: (phase.tasks || []).map(function(t) {
+              return {
+                id: 'task-' + t.id.replace(/[^a-zA-Z0-9]/g, '-'),
+                name: t.title,
+                status: t.status,
+                type: t.actor || 'hand',
+              };
+            }),
+          }],
+        });
+      }
+    }
+  }
+
+  // Fallback: old phase-based filtering (for non-track elements)
+  for (var i = 0; i < timeline.elements.length; i++) {
+    var el = timeline.elements[i];
     if (el.kind === 'primary' && el.elementType === 'phase') {
       phases.push({
         id: el.id,
         name: el.name,
         status: el.status,
         order: el.order || phases.length + 1,
-        milestones: (el.children || []).map(ch => ({
-          id: ch.id,
-          name: ch.name,
-          status: ch.status,
-          owner: ch.source ? ch.source.file : '',
-          subtasks: (ch.children || []).map(st => ({
-            id: st.id,
-            name: st.name,
-            status: st.status,
-            type: st.elementType || 'hand',
-          })),
-        })),
+        milestones: [{
+          id: el.id,
+          name: el.name,
+          status: el.status,
+          owner: el.source ? el.source.file : '',
+          subtasks: (el.children || []).map(function(st) {
+            return {
+              id: st.id,
+              name: st.name,
+              status: st.status,
+              type: st.elementType || 'hand',
+            };
+          }),
+        }],
       });
     }
   }
+
   return {
     project: timeline.project,
     updated: timeline.updated,
     brief: timeline.brief,
-    phases,
     tracks: timeline.tracks || [],
     currentNode: timeline.currentNode || null,
+    phases: phases,
   };
 }
 
