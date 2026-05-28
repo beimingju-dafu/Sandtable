@@ -821,12 +821,9 @@ switch (command) {
     printCheck(report);
 
     // Write JSON report
-    const dataDir = require('path').join(projectRoot, 'data');
-    if (!require('fs').existsSync(dataDir)) require('fs').mkdirSync(dataDir, { recursive: true });
-    require('fs').writeFileSync(
-      require('path').join(dataDir, 'check-report.json'),
-      JSON.stringify(report, null, 2)
-    );
+    const dataDir = path.join(projectRoot, 'data');
+    if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+    fs.writeFileSync(path.join(dataDir, 'check-report.json'), JSON.stringify(report, null, 2));
     process.exit(report.passed ? 0 : 1);
   }
   case 'test': {
