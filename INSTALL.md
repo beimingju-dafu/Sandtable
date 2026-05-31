@@ -388,7 +388,7 @@ Sandtable **只读取**以下内容，**绝不修改**你的项目文件（`init
 
 ### 10.2 绝不外泄
 
-- `serve` 仅暴露 `dashboard/` + `data/` 两个目录，拒绝访问 `.git`、`.env`、`node_modules`、密钥文件（`.pem`、`.pfx`、`credentials`）
+- `serve` 仅暴露 `dashboard/` + `data/` + `docs/` 三个目录和根级文档文件（如 `CLAUDE.md`），拒绝访问 `.git`、`.env`、`node_modules`、`src/`、密钥文件（`.pem`、`.pfx`、`credentials`）
 - **不联网**：不向任何外部服务器发送数据，无遥测，无分析追踪
 - **不写项目文件**：所有生成物写入 `data/` 和 `.sandtable/` 目录
 

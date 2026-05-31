@@ -36,17 +36,26 @@ const MIME = {
   '.svg': 'image/svg+xml',
 };
 
-// Only serve from these two directories — project sources are not exposed
+// Only serve from these directories — project sources are not exposed
 const ALLOWED_PREFIXES = [
   path.join(ROOT, 'dashboard'),
   path.join(ROOT, 'data'),
+  path.join(ROOT, 'docs'),
 ];
+
+// Root-level files that are safe to serve (documentation, config)
+const ROOT_ALLOWED = new Set([
+  'AGENTS.md', 'CLAUDE.md', 'README.md', 'INSTALL.md',
+  'CHANGELOG.md', 'CONTRIBUTING.md',
+]);
 
 function isAllowed(filePath) {
   if (!filePath.startsWith(ROOT)) return false;
   for (const prefix of ALLOWED_PREFIXES) {
     if (filePath.startsWith(prefix)) return true;
   }
+  // Allow specific root-level documentation files
+  if (ROOT_ALLOWED.has(path.relative(ROOT, filePath))) return true;
   return false;
 }
 
