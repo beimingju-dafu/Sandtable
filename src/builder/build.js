@@ -6,6 +6,7 @@ const path = require('path');
 const { scan } = require('../scanner/scan');
 const { buildTracks } = require('../progress/parser');
 const { loadContract } = require('../contract/loader');
+const { checkAlignment, buildDashboardAlignment } = require('../alignment/check');
 
 // ---- Markdown Table Parser (unchanged from v1) ----
 function parseMarkdownTables(content) {
@@ -385,7 +386,8 @@ function buildEvents(files, projectRoot, config) {
   // ---- Source 1: Git log → 代码变更事件 + 测试事件 ----
   if (eventsCfg.gitLog !== false && fs.existsSync(path.join(projectRoot, '.git'))) {
     try {
-      var maxEntries = eventsCfg.maxGitLogEntries || 100;
+      let maxEntries = parseInt(eventsCfg.maxGitLogEntries, 10) || 100;
+      if (!Number.isInteger(maxEntries) || maxEntries < 1 || maxEntries > 1000) maxEntries = 100;
       var _require = require('child_process');
       var execSync = _require.execSync;
       var gitLog = execSync(
@@ -579,7 +581,7 @@ function buildEvents(files, projectRoot, config) {
 
   // ---- Source 6: archive/journal → 审批与交接 (type 5) ----
   var journalFiles = files.filter(function(f) {
-    return f.category === 'archive' && f.kind === 'primary';
+    return f.category === 'archive';
   });
   for (var ji = 0; ji < journalFiles.length; ji++) {
     var jf = journalFiles[ji];
@@ -682,6 +684,10 @@ function buildTimeline(files, projectRoot, config) {
 
   // Step 6: Build event stream
   const events = buildEvents(files, projectRoot, config);
+
+  // Step 6.5: Merge distill data (LLM-distilled structured entries)
+  const distillEntries = loadDistillEntries(projectRoot);
+  mergeDistillEntries(allElements, events, distillEntries, files, projectRoot);
 
   // Step 7: Generate brief
   const brief = generateBrief(files, maxBriefLength);
@@ -833,11 +839,233 @@ function buildTokenSummary(projectRoot, config) {
   return summary;
 }
 
+// ---- Distill Data Loading & Merge ----
+
+function loadDistillEntries(projectRoot) {
+  const entries = [];
+  const dataDir = path.join(projectRoot, 'data');
+
+  // Load approved distill entries
+  const approvedPath = path.join(dataDir, 'distill-approved.jsonl');
+  try {
+    if (fs.existsSync(approvedPath)) {
+      const lines = fs.readFileSync(approvedPath, 'utf8').split('\n');
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+        try {
+          entries.push(JSON.parse(line));
+        } catch (e) { /* skip */ }
+      }
+    }
+  } catch (e) { /* ignore */ }
+
+  // Also load raw distill data (not yet reviewed but still in Dashboard per spec)
+  const rawPath = path.join(dataDir, 'distill-data.jsonl');
+  try {
+    if (fs.existsSync(rawPath)) {
+      const lines = fs.readFileSync(rawPath, 'utf8').split('\n');
+      const existingIds = new Set(entries.map(function(e) { return e.id; }));
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+        try {
+          const obj = JSON.parse(line);
+          // Only add if not already approved (approved takes precedence)
+          if (obj.id && !existingIds.has(obj.id)) {
+            entries.push(obj);
+          }
+        } catch (e) { /* skip */ }
+      }
+    }
+  } catch (e) { /* ignore */ }
+
+  return entries;
+}
+
+function extractPhaseHeadings(projectRoot) {
+  // Parse ## vX.Y heading from milestones.md to get descriptive phase names
+  var headings = {};
+  var msPath = path.join(projectRoot, 'docs', 'plan', 'milestones.md');
+  if (fs.existsSync(msPath)) {
+    var content = fs.readFileSync(msPath, 'utf-8');
+    var re = /^##\s+(v\d+\.\d+)\s+(.+)/gm;
+    var m;
+    while ((m = re.exec(content)) !== null) {
+      headings[m[1]] = m[2].trim();
+    }
+  }
+  return headings;
+}
+
+function mergeDistillEntries(allElements, events, distillEntries, scanFiles, projectRoot) {
+  if (!distillEntries || distillEntries.length === 0) return;
+
+  var phaseHeadings = extractPhaseHeadings(projectRoot);
+
+  var roadmapKids = {}; // parent → [elements]
+  var otherEls = [];
+
+  for (let i = 0; i < distillEntries.length; i++) {
+    const de = distillEntries[i];
+
+    if (de.type === 'event') {
+      const event = distillToEvent(de);
+      if (!eventAlreadyExists(events, event)) events.push(event);
+      continue;
+    }
+
+    const element = distillToElement(de, scanFiles);
+    if (elementAlreadyExists(allElements, element.id)) continue;
+
+    if (de.type === 'roadmap' && de.parent) {
+      // Collect under parent phase
+      if (!roadmapKids[de.parent]) roadmapKids[de.parent] = [];
+      roadmapKids[de.parent].push(element);
+    } else {
+      otherEls.push(element);
+    }
+  }
+
+  // Create phase parent elements and assign children
+  var phaseOrder = ['v0.1', 'v0.2', 'v0.3', 'v0.4', 'v1.0', 'v1.1'];
+  for (var pi = 0; pi < phaseOrder.length; pi++) {
+    var phase = phaseOrder[pi];
+    var kids = roadmapKids[phase];
+    if (kids && kids.length > 0) {
+      var completed = kids.every(function(k) { return k.status === 'completed' || k.status === 'cancelled'; });
+      var inProgress = kids.some(function(k) { return k.status === 'in_progress'; });
+      var phaseStatus = completed ? 'completed' : (inProgress ? 'in_progress' : 'pending');
+      allElements.push({
+        id: 'phase-' + phase,
+        kind: 'primary',
+        elementType: 'phase',
+        category: 'roadmap',
+        name: phase + ' ' + (phaseHeadings[phase] || '里程碑组'),
+        status: phaseStatus,
+        timeGroup: 'past',
+        timeLabel: '',
+        source: { file: 'docs/plan/milestones.md', title: phase },
+        summary: kids.length + ' 个子任务',
+        tags: [phase],
+        related: [],
+        children: kids,
+        order: pi,
+      });
+    }
+  }
+
+  // Handle any remaining parents not in phaseOrder
+  for (var pk in roadmapKids) {
+    if (phaseOrder.indexOf(pk) === -1 && roadmapKids[pk].length > 0) {
+      allElements.push({
+        id: 'phase-' + pk,
+        kind: 'primary',
+        elementType: 'phase',
+        category: 'roadmap',
+        name: pk + ' ' + (phaseHeadings[pk] || '里程碑组'),
+        status: 'in_progress',
+        timeGroup: 'past',
+        timeLabel: '',
+        source: { file: 'docs/plan/milestones.md', title: pk },
+        summary: roadmapKids[pk].length + ' 个子任务',
+        tags: [pk],
+        related: [],
+        children: roadmapKids[pk],
+        order: 99,
+      });
+    }
+  }
+
+  // Push non-roadmap elements
+  for (var oi = 0; oi < otherEls.length; oi++) {
+    allElements.push(otherEls[oi]);
+  }
+}
+
+function distillToElement(de, scanFiles) {
+  const categoryMap = {
+    roadmap: 'roadmap',
+    spec: 'spec',
+    convention: 'convention',
+    decision: 'decision',
+    ops: 'ops',
+  };
+
+  // For roadmap entries, prefix name with ID (e.g., "M1: 骨架落盘")
+  var displayName = de.title;
+  if (de.type === 'roadmap' && de.id && de.title) {
+    displayName = de.id + ': ' + de.title;
+  }
+
+  return {
+    id: de.id || ('distill-' + Math.random().toString(36).substr(2, 8)),
+    kind: 'secondary',
+    elementType: de.type,
+    category: categoryMap[de.type] || 'unknown',
+    name: displayName,
+    status: de.status || 'completed',
+    timeGroup: 'past',
+    timeLabel: de.date || new Date().toISOString().substring(0, 10),
+    date: de.date || new Date().toISOString().substring(0, 10),
+    source: { file: de.source ? de.source.split(':')[0] : '', title: de.title },
+    summary: de.summary || de.change || de.rationale || '',
+    tags: de.tags || [],
+    related: [],
+    children: [],
+    order: 0,
+  };
+}
+
+function distillToEvent(de) {
+  return {
+    id: de.id || ('ev-distill-' + Math.random().toString(36).substr(2, 8)),
+    type: de.eventType || 'code-change',
+    typeId: eventTypeToId(de.eventType),
+    title: de.title,
+    timestamp: de.date || new Date().toISOString(),
+    ref: de.source ? { doc: de.source.split(':')[0] } : null,
+    tags: de.tags || [],
+    summary: de.summary || '',
+    subtype: 'distill',
+    actor: '@AI',
+  };
+}
+
+function eventTypeToId(eventType) {
+  const map = {
+    'alignment': 1,
+    'spec': 2,
+    'code-change': 3,
+    'test': 4,
+    'approval': 5,
+    'ops': 6,
+    'lesson': 7,
+  };
+  return map[eventType] || 3;
+}
+
+function elementAlreadyExists(elements, id) {
+  if (!id) return false;
+  for (let i = 0; i < elements.length; i++) {
+    if (elements[i].id === id) return true;
+  }
+  return false;
+}
+
+function eventAlreadyExists(events, event) {
+  if (!event.id) return false;
+  for (let i = 0; i < events.length; i++) {
+    if (events[i].id === event.id) return true;
+  }
+  return false;
+}
+
 // ---- Main Build ----
 function build(projectRoot) {
   const scanResult = scan(projectRoot);
   const { files } = scanResult;
-  const { config } = loadContract(projectRoot);
+  const { contract, config } = loadContract(projectRoot);
 
   const timeline = buildTimeline(files, projectRoot, config);
   const conventions = buildConventions(files, projectRoot);
@@ -855,6 +1083,11 @@ function build(projectRoot) {
   if (!fs.existsSync(dataDir)) {
     fs.mkdirSync(dataDir, { recursive: true });
   }
+
+  // Alignment gate — check harness alignment, write dashboard-consumable report
+  const alignmentReport = checkAlignment(projectRoot, config, contract);
+  const dashAlign = buildDashboardAlignment(alignmentReport);
+  fs.writeFileSync(path.join(dataDir, 'alignment.json'), JSON.stringify(dashAlign, null, 2));
 
   // v2 outputs
   fs.writeFileSync(path.join(dataDir, 'timeline.json'), JSON.stringify(timeline, null, 2));
@@ -883,6 +1116,7 @@ function build(projectRoot) {
       'data/roadmap.json',
       'data/journal-index.json',
       'data/token-summary.json',
+      'data/alignment.json',
     ],
     stats: {
       totalFiles: files.length,

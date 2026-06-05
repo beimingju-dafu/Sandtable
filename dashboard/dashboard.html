@@ -219,8 +219,10 @@ body.filter-active #left { border-right-color: #d5dce6; }
 .ev-time { font-family: 'JetBrains Mono', 'SF Mono', Consolas, monospace; font-size: 11px;
   color: #191c1e; font-weight: 600; background: rgba(0,0,0,.04);
   padding: 1px 6px; border-radius: 3px; }
-.ev-ref { color: #0984e3; cursor: pointer; text-decoration: none; font-weight: 500; }
-.ev-ref:hover { text-decoration: underline; color: #0066cc; }
+.ev-from-node { font-size: 9.5px; color: #4a4f5c; margin-left: 2px; }
+.ev-ref-wrap .tc-src-a { color: #0984e3; cursor: pointer; text-decoration: none; font-weight: 500; font-size: 9.5px; }
+.ev-ref-wrap .tc-src-a:hover { text-decoration: underline; color: #0066cc; }
+.ev-ref-wrap .tc-src-txt { color: #727785; font-size: 9px; }
 .ev-actor { font-style: italic; color: #5a6072; }
 .ev-tag { background: rgba(0,0,0,.05); padding: 1px 5px; border-radius: 3px;
   font-size: 9px; color: #5a6072; }
@@ -282,9 +284,10 @@ body.filter-active #left { border-right-color: #d5dce6; }
 .tc-summary { padding: 4px 12px 8px; font-size: 11px; color: #5a6072; line-height: 1.5; }
 .tc-tags { padding: 2px 12px 6px; }
 .tc-src { padding: 2px 12px 6px; }
-.tc-src a { font-size: 9.5px; background: #e8f1fd; padding: 2px 7px; border-radius: 4px;
+.tc-src .tc-src-a { font-size: 9.5px; background: #e8f1fd; padding: 2px 7px; border-radius: 4px;
   color: #0984e3; cursor: pointer; text-decoration: none; transition: all .15s; }
-.tc-src a:hover { background: #0984e3; color: #fff; }
+.tc-src .tc-src-a:hover { background: #0984e3; color: #fff; }
+.tc-src .tc-src-txt { font-size: 9px; color: #a0a4b0; }
 .tc-type { font-size: 9px; padding: 1px 6px; border-radius: 4px; font-weight: 500; }
 .tc-type.status-done { background: #e6f9f1; color: #00855a; }
 .tc-type.status-progress { background: #fff8e6; color: #b06d00; }
@@ -320,13 +323,38 @@ body.filter-active #left { border-right-color: #d5dce6; }
 /* Empty state */
 .empty { text-align: center; padding: 50px 20px; color: #727785; }
 
+/* Alignment gate guide */
+.align-guide { padding: 24px; max-width: 700px; margin: 0 auto; }
+.align-guide-card { background: #fff; border-radius: 12px; padding: 32px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.08); border: 1px solid #e5e7eb; }
+.align-guide-title { font-size: 20px; font-weight: 700; color: #1a1c23; margin: 0 0 8px 0; }
+.align-guide-sub { font-size: 12.5px; color: #727785; margin: 0 0 20px 0; line-height: 1.5; }
+.align-gap-list { margin-bottom: 20px; }
+.align-gap-item { padding: 7px 10px; border-radius: 6px; margin-bottom: 4px;
+  font-size: 12px; background: #fdf2f2; color: #5a3e3e; display: flex; align-items: center; gap: 6px; }
+.align-gap-item.aligned { background: #f0faf0; color: #3e5a3e; }
+.align-gap-icon { font-weight: 700; min-width: 16px; }
+.align-gap-label { font-weight: 600; }
+.align-gap-status { color: #9a8a8a; font-size: 11px; }
+.align-gap-item.aligned .align-gap-status { color: #8a9a8a; }
+.align-guide-actions { margin-top: 16px; }
+.align-guide-hint { font-size: 11.5px; color: #727785; margin: 0 0 6px 0; }
+.align-guide-cmd { background: #f5f5f7; border: 1px solid #e5e7eb; border-radius: 6px;
+  padding: 10px 14px; font-size: 12px; font-family: 'JetBrains Mono','Cascadia Code',monospace;
+  color: #1a1c23; margin: 0 0 12px 0; white-space: pre-wrap; word-break: break-all; }
+.align-guide-cmd.prompt { max-height: 200px; overflow-y: auto; font-size: 11px; }
+.align-guide-prompt { margin-top: 16px; padding-top: 16px; border-top: 1px solid #e5e7eb; }
+.align-copy-btn { background: #1a1c23; color: #fff; border: none; padding: 8px 18px;
+  border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: 600; }
+.align-copy-btn:hover { background: #3a3c43; }
+
 /* Filter bar (inside toolbar area) */
-#toolbar .fclear { display: none; cursor: pointer; background: #0984e3; color: #fff;
+#toolbar .fclear { display: none; cursor: pointer; background: #ba1a1a; color: #fff;
   border: none; padding: 3px 10px; border-radius: 4px; font-size: 10px; font-weight: 600; }
 #toolbar .fclear.show { display: inline-block; }
 #toolbar .fclear:hover { opacity: .85; }
-#toolbar .sort-btn.on { background: #10B981; color: #fff; border-color: #10B981; }
-#toolbar .ftext { font-size: 10px; color: #0984e3; font-weight: 500;
+#toolbar .sort-btn.on { background: #0058be; color: #fff; border-color: #0058be; }
+#toolbar .ftext { font-size: 11px; color: #0058be; font-weight: 600;
   max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .rp-head .rp-meta { display: flex; align-items: center; gap: 6px; font-size: 10px; color: #727785; }
@@ -343,6 +371,9 @@ body.filter-active #left { border-right-color: #d5dce6; }
 .rp-child .rp-clabel.done { background: #e6f9f1; color: #00855a; }
 .rp-child .rp-clabel.progress { background: #fff8e6; color: #b06d00; }
 .rp-child .rp-clabel.pending-label { background: #f1f2f5; color: #727785; }
+.rp-child .tc-src-a { font-size: 9px; color: #0058be; opacity: 0.7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; margin-top: 2px; text-decoration: none; display: block; }
+.rp-child .tc-src-a:hover { opacity: 1; text-decoration: underline; }
+.rp-child .tc-src-txt { font-size: 9px; color: #a0a4b0; display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
 
 /* Responsive stacking */
 @media (max-width: 768px) {
@@ -355,22 +386,22 @@ body.filter-active #left { border-right-color: #d5dce6; }
 <body class="bg-surface text-on-surface font-body-md h-screen overflow-hidden flex flex-col relative">
 
 <!-- TopNavBar -->
-<nav class="bg-surface border-b border-outline-variant flex justify-between items-center w-full px-lg h-16 shrink-0 relative z-10">
+<nav class="bg-surface border-b border-outline-variant flex justify-between items-center w-full px-lg h-16 shrink-0 relative z-20">
   <div class="flex items-center gap-xl h-full">
-    <div class="font-headline-md text-headline-md font-extrabold text-primary shrink-0">Sandtable IDE</div>
+    <div class="font-headline-md text-headline-md font-extrabold text-primary shrink-0">沙盘指挥台</div>
     <div class="flex overflow-x-auto hide-scrollbar h-full items-end" id="nav-tabs">
-      <button class="px-md pb-md pt-sm font-title-md text-title-md text-on-surface-variant whitespace-nowrap hover:text-on-surface border-b-2 border-transparent hover-scale" data-c="all">All</button>
-      <button class="px-md pb-md pt-sm font-title-md text-title-md text-on-surface-variant whitespace-nowrap hover:text-on-surface border-b-2 border-transparent hover-scale" data-c="roadmap">Roadmap</button>
-      <button class="px-md pb-md pt-sm font-title-md text-title-md text-on-surface-variant whitespace-nowrap hover:text-on-surface border-b-2 border-transparent hover-scale" data-c="decision">Decisions</button>
-      <button class="px-md pb-md pt-sm font-title-md text-title-md text-on-surface-variant whitespace-nowrap hover:text-on-surface border-b-2 border-transparent hover-scale" data-c="spec">Specs</button>
-      <button class="px-md pb-md pt-sm font-title-md text-title-md text-on-surface-variant whitespace-nowrap hover:text-on-surface border-b-2 border-transparent hover-scale" data-c="convention">Conventions</button>
-      <button class="px-md pb-md pt-sm font-title-md text-title-md text-on-surface-variant whitespace-nowrap hover:text-on-surface border-b-2 border-transparent hover-scale" data-c="ops">Ops</button>
-      <button class="px-md pb-md pt-sm font-title-md text-title-md text-on-surface-variant whitespace-nowrap hover:text-on-surface border-b-2 border-transparent hover-scale" data-c="archive">Archive</button>
+      <button class="px-md pb-md pt-sm font-title-md text-title-md text-on-surface-variant whitespace-nowrap hover:text-on-surface border-b-2 border-transparent hover-scale" data-c="all">全部</button>
+      <button class="px-md pb-md pt-sm font-title-md text-title-md text-on-surface-variant whitespace-nowrap hover:text-on-surface border-b-2 border-transparent hover-scale" data-c="roadmap">路线图</button>
+      <button class="px-md pb-md pt-sm font-title-md text-title-md text-on-surface-variant whitespace-nowrap hover:text-on-surface border-b-2 border-transparent hover-scale" data-c="decision">决策</button>
+      <button class="px-md pb-md pt-sm font-title-md text-title-md text-on-surface-variant whitespace-nowrap hover:text-on-surface border-b-2 border-transparent hover-scale" data-c="spec">规格</button>
+      <button class="px-md pb-md pt-sm font-title-md text-title-md text-on-surface-variant whitespace-nowrap hover:text-on-surface border-b-2 border-transparent hover-scale" data-c="convention">约定</button>
+      <button class="px-md pb-md pt-sm font-title-md text-title-md text-on-surface-variant whitespace-nowrap hover:text-on-surface border-b-2 border-transparent hover-scale" data-c="ops">运维</button>
+      <button class="px-md pb-md pt-sm font-title-md text-title-md text-on-surface-variant whitespace-nowrap hover:text-on-surface border-b-2 border-transparent hover-scale" data-c="archive">归档</button>
     </div>
   </div>
   <div class="flex items-center gap-md shrink-0">
     <span class="font-label-caps text-label-caps text-on-surface-variant relative" id="token-today">
-      Usage: --<span id="token-tip"></span>
+      用量: --<span id="token-tip"></span>
     </span>
     <span class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,.4)] animate-pulse"></span>
   </div>
@@ -380,7 +411,7 @@ body.filter-active #left { border-right-color: #d5dce6; }
 <div class="bg-surface-container-low border-b border-outline-variant px-lg py-sm flex items-center shrink-0 relative z-10">
   <div class="flex items-center gap-sm">
     <span class="material-symbols-outlined text-on-surface-variant text-[18px]">info</span>
-    <span class="font-code-md text-code-md text-on-surface-variant" id="btext">Loading...</span>
+    <span class="font-code-md text-code-md text-on-surface-variant" id="btext">加载中...</span>
   </div>
 </div>
 
@@ -392,13 +423,9 @@ body.filter-active #left { border-right-color: #d5dce6; }
     <div class="px-lg py-md flex gap-sm bg-surface-bright border-b border-outline-variant shrink-0 hidden" id="track-switcher">
       <!-- dynamically filled -->
     </div>
-    <!-- Category Tabs (secondary nav inside left panel) -->
-    <div class="px-lg py-md flex gap-sm bg-surface-bright border-b border-outline-variant shrink-0 hidden" id="tree-tabs-inline">
-      <!-- dynamically filled -->
-    </div>
     <!-- Tree Content -->
     <div class="flex-1 overflow-y-auto p-lg" id="tree">
-      <div class="empty"><h3 class="font-headline-sm text-headline-sm mb-sm">Loading...</h3><p class="font-body-md text-body-md text-on-surface-variant">Fetching data...</p></div>
+      <div class="empty"><h3 class="font-headline-sm text-headline-sm mb-sm">加载中...</h3><p class="font-body-md text-body-md text-on-surface-variant">获取数据中...</p></div>
     </div>
   </section>
 
@@ -408,18 +435,18 @@ body.filter-active #left { border-right-color: #d5dce6; }
     <div class="h-14 border-b border-outline-variant flex items-center justify-between px-lg bg-surface-container-lowest shrink-0">
       <div class="flex items-center gap-md">
         <span class="material-symbols-outlined text-on-surface-variant">filter_list</span>
-        <span class="font-title-md text-title-md text-on-surface">Event Stream</span>
+        <span class="font-title-md text-title-md text-on-surface">事件流</span>
         <span class="font-code-sm text-code-sm text-on-surface-variant" id="evcnt"></span>
       </div>
       <div class="flex gap-sm" id="toolbar">
         <span class="font-code-sm text-code-sm text-on-surface-variant flex items-center gap-xs">
           <span class="material-symbols-outlined text-[16px]">sort</span>
         </span>
-        <button class="text-on-surface-variant hover:text-on-surface font-code-sm text-code-sm border border-outline-variant px-sm py-xs rounded hover:bg-surface-container-low transition-colors hover-scale sort-btn on" data-mode="grouped">By Category</button>
-        <button class="text-on-surface-variant hover:text-on-surface font-code-sm text-code-sm border border-outline-variant px-sm py-xs rounded hover:bg-surface-container-low transition-colors hover-scale sort-btn" data-mode="track">By Track</button>
-        <button class="text-on-surface-variant hover:text-on-surface font-code-sm text-code-sm border border-outline-variant px-sm py-xs rounded hover:bg-surface-container-low transition-colors hover-scale sort-btn" data-mode="flat">By Time</button>
+        <button class="text-on-surface-variant hover:text-on-surface font-code-sm text-code-sm border border-outline-variant px-sm py-xs rounded hover:bg-surface-container-low transition-colors hover-scale sort-btn on" data-mode="grouped">按分类</button>
+        <button class="text-on-surface-variant hover:text-on-surface font-code-sm text-code-sm border border-outline-variant px-sm py-xs rounded hover:bg-surface-container-low transition-colors hover-scale sort-btn" data-mode="track">按轨道</button>
+        <button class="text-on-surface-variant hover:text-on-surface font-code-sm text-code-sm border border-outline-variant px-sm py-xs rounded hover:bg-surface-container-low transition-colors hover-scale sort-btn" data-mode="flat">按时间</button>
         <span class="ftext"></span>
-        <button class="fclear">Clear</button>
+        <button class="fclear">清除</button>
       </div>
     </div>
     <!-- Tag Bar -->
@@ -433,7 +460,7 @@ body.filter-active #left { border-right-color: #d5dce6; }
 <div id="overlay" class="hide"></div>
 <div id="float" class="hide">
   <div id="float-head"><span id="ftitle">Preview</span><button id="float-close">&times;</button></div>
-  <div id="float-body">Loading...</div>
+  <div id="float-body">加载中...</div>
 </div>
 
 <script>
@@ -448,6 +475,41 @@ var expandedThreads = {};
 var expandedRpCards = {};
 var expandedMilestones = {}; // track milestone accordion state
 var sortMode = 'grouped'; // 'grouped' | 'track' | 'flat'
+
+var nodeMap = {}; // event → element name lookup (built in renderEvents)
+
+function getNodeLabel(ev) {
+  // 1. By version tag (v0.x) → most specific, yields correct phase name
+  if(ev.tags) {
+    for(var i=0;i<ev.tags.length;i++) {
+      if(/^v\d+\.\d+$/.test(ev.tags[i])) {
+        var name=nodeMap['tag:'+ev.tags[i]];
+        if(name) return name;
+      }
+    }
+  }
+  // 2. By ref.doc
+  if(ev.ref&&ev.ref.doc) {
+    var name=nodeMap['doc:'+ev.ref.doc];
+    if(name) return name;
+  }
+  // 3. By event tags → element id or other tag
+  if(ev.tags) {
+    for(var i=0;i<ev.tags.length;i++) {
+      var name=nodeMap['tag:'+ev.tags[i]];
+      if(name) return name;
+      name=nodeMap['id:'+ev.tags[i]];
+      if(name) return name;
+    }
+  }
+  // 4. By event type
+  if(ev.type) {
+    var name=nodeMap['tag:'+ev.type];
+    if(name) return name;
+    return ev.type;
+  }
+  return '';
+}
 
 var TAG_CATS = {
   "模块": ["CLI","dashboard","builder","server","skill","npm","扫描器"],
@@ -475,10 +537,9 @@ function extractVersion(name) {
   return "其他";
 }
 function versionOrder(v) {
-  if(v==="v0.1") return 1;
-  if(v==="v0.2") return 2;
-  if(v==="v0.3") return 3;
-  return 99;
+  var m=v.match(/^v(\d+)\.(\d+)$/);
+  if(m) return parseInt(m[1])*100+parseInt(m[2]);
+  return 999;
 }
 function fmtTime(ts) {
   if(!ts) return "";
@@ -496,60 +557,170 @@ function hasChildCat(el, cat) {
 }
 
 // ====== LOAD ======
+var ALIGN = null;
 Promise.all([
   fetch('../data/timeline.json').then(function(r){ return r.json(); }),
-  fetch('../data/roadmap.json').then(function(r){ return r.json(); }).catch(function(){ return null; })
+  fetch('../data/roadmap.json').then(function(r){ return r.json(); }).catch(function(){ return null; }),
+  fetch('../data/alignment.json').then(function(r){ return r.json(); }).catch(function(){ return null; })
 ]).then(function(results) {
   T = results[0];
   R = results[1];
+  ALIGN = results[2];
   document.getElementById('btext').textContent = generateBrief();
   renderAll();
   setupNavTabs();
   setupToolbar();
   loadTokenToday();
 }).catch(function(e) {
-  document.getElementById('btext').textContent = 'Load failed: ' + e.message;
+  document.getElementById('btext').textContent = '加载失败: ' + e.message;
   console.error(e);
 });
 
 function renderAll() {
+  // Restore normal layout (in case alignment guide hid left panel)
+  var leftEl = document.getElementById('left');
+  var rightEl = document.getElementById('right');
+  if (leftEl) leftEl.style.display = '';
+  if (rightEl) rightEl.style.width = '';
+
+  if (checkAlignmentGate()) {
+    renderAlignmentGuide();
+    return;
+  }
   renderTrackSwitcher();
-  renderInlineTabs();
   renderTree();
   renderEvents();
 }
 
-function generateBrief() {
-  // Use roadmap.json brief if available
-  if(R && R.brief) return R.brief;
-  // Fallback: generate from timeline elements
-  if(!T || !T.elements) return 'Loading...';
-  var els = T.elements||[];
-  var allMilestones = [];
-  for(var i=0;i<els.length;i++) {
-    var children = els[i].children||[];
-    for(var j=0;j<children.length;j++) {
-      if(children[j].elementType==="milestone") allMilestones.push(children[j]);
+function checkAlignmentGate() {
+  if (!ALIGN) return false;
+  if (ALIGN.aligned) return false;
+  // Count blocking gaps (content_missing is non-blocking — harness is ready)
+  var count = 0;
+  for (var k in ALIGN.categories) {
+    var st = ALIGN.categories[k].status;
+    if (st !== 'aligned' && st !== 'gap_content_missing') count++;
+  }
+  return count > 0;
+}
+
+function renderAlignmentGuide() {
+  // Hide left column, show guide full-width in right column
+  var leftEl = document.getElementById('left');
+  var rightEl = document.getElementById('right');
+  var treeEl = document.getElementById('tree');
+  var evEl = document.getElementById('events');
+  if (leftEl) leftEl.style.display = 'none';
+  if (rightEl) rightEl.style.width = '100%';
+
+  var statusLabels = {
+    'gap_project_missing': '缺项目规则',
+    'gap_sandtable_missing': '缺模板配置',
+    'gap_both_missing': '双方都缺',
+    'gap_content_missing': '缺文档内容'
+  };
+
+  var catList = '';
+  var unchecked = 0;
+  for (var k in ALIGN.categories) {
+    var cat = ALIGN.categories[k];
+    if (!cat.display) continue;
+    var st = cat.status;
+    var label = statusLabels[st] || st;
+    if (st !== 'aligned') {
+      unchecked++;
+      catList += '<div class="align-gap-item"><span class="align-gap-icon">✗</span> <span class="align-gap-label">' + esc(cat.label) + '</span> <span class="align-gap-status">— ' + esc(label) + '</span></div>';
+    } else {
+      catList += '<div class="align-gap-item aligned"><span class="align-gap-icon">✓</span> <span class="align-gap-label">' + esc(cat.label) + '</span> <span class="align-gap-status">— 已对齐</span></div>';
     }
   }
-  var verStats = {};
-  for(var i=0;i<allMilestones.length;i++) {
-    var ch=allMilestones[i], ver=extractVersion(ch.name);
-    if(!verStats[ver]) verStats[ver]={total:0,done:0,inProgress:[]};
-    verStats[ver].total++;
-    if(ch.status==="completed"||ch.status==="cancelled") verStats[ver].done++;
-    else verStats[ver].inProgress.push(ch.name.replace(/\s*\([^)]*\)\s*/g,'').replace(/^M\d+:\s*/,''));
+
+  var html = '<div class="align-guide">' +
+    '<div class="align-guide-card">' +
+    '<h2 class="align-guide-title">管道对齐门禁</h2>' +
+    '<p class="align-guide-sub">检测到 ' + unchecked + ' 个分类未对齐，Dashboard 功能受限。请先完成管道对齐再查看仪表盘内容。</p>' +
+    '<div class="align-gap-list">' + catList + '</div>' +
+    '<div class="align-guide-actions">' +
+    '<p class="align-guide-hint">在项目根目录运行以下命令完成对齐：</p>' +
+    '<pre class="align-guide-cmd">sandtable align --apply</pre>' +
+    '<p class="align-guide-hint">或跳过对齐直接查看（开发阶段）：</p>' +
+    '<pre class="align-guide-cmd">sandtable align --skip-all</pre>' +
+    '</div>';
+
+  if (ALIGN.promptForAI) {
+    html += '<div class="align-guide-prompt">' +
+      '<p class="align-guide-hint">将以下提示词贴给 AI 助手来完成对齐：</p>' +
+      '<pre class="align-guide-cmd prompt">' + esc(ALIGN.promptForAI) + '</pre>' +
+      '<button class="align-copy-btn" onclick="copyAlignPrompt()">复制提示词</button>' +
+      '</div>';
   }
-  var versions = Object.keys(verStats).sort(function(a,b){ return versionOrder(b)-versionOrder(a); });
-  var parts = [];
-  for(var i=0;i<versions.length;i++) {
-    var v=versions[i], vs=verStats[v];
-    if(vs.done===vs.total) parts.push(v+' '+vs.done+'/'+vs.total+' done');
-    else { var names=vs.inProgress.slice(0,3).join(', '); parts.push(v+' '+vs.done+'/'+vs.total+(names?' ('+names+')':'')); }
+
+  html += '</div></div>';
+
+  treeEl.innerHTML = html;
+  evEl.innerHTML = '';
+
+  renderTagBar();
+}
+
+function copyAlignPrompt() {
+  if (ALIGN && ALIGN.promptForAI) {
+    navigator.clipboard.writeText(ALIGN.promptForAI).then(function() {
+      var btn = document.querySelector('.align-copy-btn');
+      if (btn) { btn.textContent = '已复制!'; setTimeout(function() { btn.textContent = '复制提示词'; }, 2000); }
+    });
   }
-  var brief = parts.join(' | ') || 'No data';
-  if(R && R.currentNode) brief += ' | Current: '+R.currentNode;
-  return brief;
+}
+
+function generateBrief() {
+  if(!T || !T.elements) return '加载中...';
+
+  var els = T.elements||[];
+  var evs = T.events||[];
+
+  // ---- Roadmap: find latest phase and progress ----
+  var phases = [];
+  for(var i=0;i<els.length;i++) {
+    if(els[i].elementType==='phase' && els[i].category==='roadmap') phases.push(els[i]);
+  }
+  phases.sort(function(a,b){ return (b.order||0)-(a.order||0); });
+
+  var roadmapPart = '';
+  if(phases.length>0) {
+    var latest = phases[0];
+    var doneCount = 0, totalKids = 0;
+    for(var p=0;p<phases.length;p++) {
+      var kids = phases[p].children||[];
+      totalKids += kids.length;
+      for(var k=0;k<kids.length;k++) {
+        if(kids[k].status==='completed'||kids[k].status==='cancelled') doneCount++;
+      }
+    }
+    var pct = totalKids>0 ? Math.round(doneCount/totalKids*100) : 0;
+    roadmapPart = '路线图 ' + phases.length + ' 阶段 · ' + doneCount + '/' + totalKids + ' 完成 (' + pct + '%) · 当前: ' + latest.name.replace(/ — .*/,'');
+  }
+
+  // ---- Event stream: latest event ----
+  var latestEv = null;
+  for(var j=0;j<evs.length;j++) {
+    if(!latestEv || (evs[j].timestamp && evs[j].timestamp > latestEv.timestamp)) {
+      latestEv = evs[j];
+    }
+  }
+
+  var eventPart = '';
+  if(latestEv && latestEv.timestamp) {
+    var d = new Date(latestEv.timestamp);
+    var now = new Date();
+    var ago = '';
+    var diffMin = Math.floor((now-d)/60000);
+    if(diffMin<60) ago = diffMin+'分钟前';
+    else if(diffMin<1440) ago = Math.floor(diffMin/60)+'小时前';
+    else ago = Math.floor(diffMin/1440)+'天前';
+    eventPart = '最新事件: ' + ago + ' ' + (latestEv.title||'').substring(0,35);
+  }
+
+  return (roadmapPart||'路线图加载中') + '　|　' + (eventPart||'暂无事件');
 }
 
 // ====== TRACK SWITCHER ======
@@ -565,7 +736,7 @@ function renderTrackSwitcher() {
     (activeTrack===null
       ? 'bg-primary-container text-on-primary-container'
       : 'border border-outline-variant text-on-surface-variant hover:bg-surface-container-low') +
-    '" data-track="">All</button>';
+    '" data-track="">全部</button>';
   // Track buttons
   for(var i=0;i<tracks.length;i++) {
     var t = tracks[i];
@@ -584,34 +755,6 @@ function renderTrackSwitcher() {
     btns[i].addEventListener('click', function() {
       var tid = this.getAttribute('data-track');
       activeTrack = tid || null;
-      renderAll();
-    });
-  }
-}
-
-// ====== INLINE CATEGORY TABS ======
-function renderInlineTabs() {
-  var container = document.getElementById('tree-tabs-inline');
-  var categories = ['all','roadmap','todo','decision','spec','convention','ops','archive'];
-  var labels = {all:'All',roadmap:'Roadmap',todo:'Todo',decision:'Decisions',spec:'Specs',convention:'Conventions',ops:'Ops',archive:'Archive'};
-  container.classList.remove('hidden');
-  var h = '';
-  for(var i=0;i<categories.length;i++) {
-    var c = categories[i];
-    var isOn = activeCat===c;
-    h += '<button class="px-md py-sm rounded font-title-md text-title-md hover-scale ' +
-      (isOn
-        ? 'bg-primary-container text-on-primary-container'
-        : 'border border-outline-variant text-on-surface-variant hover:bg-surface-container-low') +
-      '" data-c="'+c+'">'+labels[c]+'</button>';
-  }
-  container.innerHTML = h;
-
-  // Bind clicks
-  var btns = container.querySelectorAll('button[data-c]');
-  for(var i=0;i<btns.length;i++) {
-    btns[i].addEventListener('click', function() {
-      activeCat = this.getAttribute('data-c');
       renderAll();
     });
   }
@@ -636,16 +779,6 @@ function syncNavTabs() {
       btn.className = 'px-md pb-md pt-sm font-title-md text-title-md text-primary border-b-2 border-primary whitespace-nowrap hover-scale';
     } else {
       btn.className = 'px-md pb-md pt-sm font-title-md text-title-md text-on-surface-variant whitespace-nowrap hover:text-on-surface border-b-2 border-transparent hover-scale';
-    }
-  }
-  // Also refresh inline tabs
-  var inlineBtns = document.querySelectorAll('#tree-tabs-inline button[data-c]');
-  for(var i=0;i<inlineBtns.length;i++) {
-    var ib = inlineBtns[i];
-    if(ib.getAttribute('data-c')===activeCat) {
-      ib.className = 'px-md py-sm rounded font-title-md text-title-md hover-scale bg-primary-container text-on-primary-container';
-    } else {
-      ib.className = 'px-md py-sm rounded font-title-md text-title-md hover-scale border border-outline-variant text-on-surface-variant hover:bg-surface-container-low';
     }
   }
 }
@@ -690,34 +823,37 @@ function renderTree() {
       }
     }
 
-    // Branch optimizations catch-all
+    // Branch optimizations catch-all (only show when unmatched events exist)
     var unmatchedCount = countUnmatchedEvents();
-    var branchNode = {
-      id:"virtual-branch-optimizations", kind:"primary", elementType:"catch-all", category:"roadmap",
-      name:"Branch Optimizations", status:"in_progress", timeGroup:"current",
-      timeLabel:"Bug fixes / micro-tweaks / scattered opts",
-      source:{file:"__unmatched__",title:"Branch Optimizations"},
-      summary:"Catch-all node: collects all events not linked to a specific roadmap milestone",
-      tags:["catch-all"], children:[], order:999,
-      date: new Date().toISOString().substring(0,10)
-    };
-    h += '<div class="cat-section"><div class="cat-header primary"><span>Branch Optimizations</span><span>'+unmatchedCount+' events</span></div>';
-    h += renderTreeCard(branchNode);
-    h += '</div>';
-    total += 1;
+    if (unmatchedCount > 0) {
+      var branchNode = {
+        id:"virtual-branch-optimizations", kind:"primary", elementType:"catch-all", category:"roadmap",
+        name:"分支优化", status:"in_progress", timeGroup:"current",
+        timeLabel:"Bug 修复 / 微调整 / 散落优化",
+        source:{file:"__unmatched__",title:"分支优化"},
+        summary:"汇总节点: 收集所有未关联到特定路线图里程碑的事件",
+        tags:["catch-all"], children:[], order:999,
+        date: new Date().toISOString().substring(0,10)
+      };
+      h += '<div class="cat-section"><div class="cat-header primary"><span>分支优化</span><span>'+unmatchedCount+' 条</span></div>';
+      h += renderTreeCard(branchNode);
+      h += '</div>';
+      total += 1;
+    }
 
-    // Todo section
-    if(activeCat==="all") {
+    // Todo section (only show when todo events exist)
+    var todoCount = countTodoEvents();
+    if(activeCat==="all" && todoCount > 0) {
       var todoNode = {
         id:"virtual-todo-list", kind:"primary", elementType:"todo", category:"todo",
-        name:"Todo List", status:"pending", timeGroup:"future",
-        timeLabel:"Discovered but unresolved optimization points",
-        source:{file:"__todo__",title:"Todo List"},
-        summary:"Records all discovered but unresolved optimization points and todo items",
+        name:"待办清单", status:"pending", timeGroup:"future",
+        timeLabel:"已发现但未解决的优化点",
+        source:{file:"__todo__",title:"待办清单"},
+        summary:"记录所有已发现但未解决的优化点和待办事项",
         tags:["todo"], children:[], order:998,
         date: new Date().toISOString().substring(0,10)
       };
-      h += '<div class="cat-section"><div class="cat-header primary"><span>Todo List</span><span>Pending</span></div>';
+      h += '<div class="cat-section"><div class="cat-header primary"><span>待办清单</span><span>'+todoCount+' 条</span></div>';
       h += renderTreeCard(todoNode);
       h += '</div>';
       total += 1;
@@ -743,14 +879,14 @@ function renderTree() {
     });
     for(var i=0;i<order.length;i++) {
       var g=order[i], items=groups[g], label=CLABEL[g]||g, isP=PRIMARY[g];
-      h += '<div class="cat-section"><div class="cat-header '+(isP?"primary":"secondary")+'"><span>'+esc(label)+'</span><span>'+items.length+' items</span></div>';
+      h += '<div class="cat-section"><div class="cat-header '+(isP?"primary":"secondary")+'"><span>'+esc(label)+'</span><span>'+items.length+' 项</span></div>';
       for(var j=0;j<items.length;j++) { h += renderTreeCard(items[j]); }
       h += '</div>';
     }
   }
 
   if(total===0 && h==='') {
-    document.getElementById('tree').innerHTML = '<div class="empty"><h3 class="font-headline-sm text-headline-sm mb-sm">No content</h3><p class="font-body-md text-body-md text-on-surface-variant">Select another category or run build to refresh</p></div>';
+    document.getElementById('tree').innerHTML = '<div class="empty"><h3 class="font-headline-sm text-headline-sm mb-sm">无内容</h3><p class="font-body-md text-body-md text-on-surface-variant">选择其他分类或运行 build 刷新</p></div>';
     return;
   }
   document.getElementById('tree').innerHTML = h;
@@ -805,7 +941,7 @@ function renderTrackPhase(track, phase) {
   // Status color
   var statusColor = allDone ? 'text-emerald-500' : (completed>0 ? 'text-amber-500' : 'text-slate-400');
   var statusDot = allDone ? 'bg-emerald-500' : (completed>0 ? 'bg-amber-500' : 'bg-slate-400');
-  var statusText = allDone ? 'Completed' : (phase.status==='in_progress' ? 'In Progress' : 'Pending');
+  var statusText = allDone ? '已完成' : (phase.status==='in_progress' ? '进行中' : '待处理');
   var borderLeft = allDone ? 'border-l-emerald-500' : (phase.status==='in_progress' ? 'border-l-amber-500' : 'border-l-slate-300');
 
   var h = '<div class="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden border-l-4 '+borderLeft+' relative shadow-sm hover:shadow-md transition-shadow mb-md cursor-pointer" onclick="toggleMilestone(\''+esc(phase.id)+'\')">';
@@ -849,7 +985,7 @@ function renderTrackSubtask(task, phase) {
   h += '</div>';
   h += '<div class="flex items-center gap-sm">';
   if(isNext) {
-    h += '<span class="font-label-caps text-label-caps bg-primary text-on-primary px-xs rounded animate-pulse shadow-inner">NEXT</span>';
+    h += '<span class="font-label-caps text-label-caps bg-primary text-on-primary px-xs rounded animate-pulse shadow-inner">进行中</span>';
   }
   if(task.actor) {
     h += '<span class="font-code-sm text-code-sm bg-surface-variant text-on-surface-variant px-sm py-xs rounded">'+esc(task.actor)+'</span>';
@@ -877,6 +1013,10 @@ function renderRoadmapLegacy(roadmapEls) {
     for(var j=0;j<children.length;j++) {
       var ch=children[j];
       var ver=extractVersion(ch.name);
+      // Fall back to parent phase tag (e.g., 'v0.1') when child name has no version
+      if(ver==='其他' && el.tags && el.tags.length>0 && /^v\d+/.test(el.tags[0])) {
+        ver=el.tags[0];
+      }
       if(!verGroups[ver]){verGroups[ver]=[];verOrder.push(ver);}
       verGroups[ver].push(ch);
     }
@@ -894,14 +1034,18 @@ function renderRoadmapLegacy(roadmapEls) {
   var top3={};
   for(var i=0;i<Math.min(3,vgList.length);i++){top3[vgList[i].ver]=true;}
 
-  var phaseName="";
+  var phaseNameMap={};
   for(var i=0;i<roadmapEls.length;i++) {
-    if(roadmapEls[i].elementType==="phase"){phaseName=roadmapEls[i].name;break;}
+    var el=roadmapEls[i];
+    if(el.elementType==="phase" && el.tags && el.tags.length>0) {
+      phaseNameMap[el.tags[0]]=el.name;
+    }
   }
 
   var h="";
   for(var i=0;i<vgList.length;i++) {
     var vg=vgList[i],children=vg.children,ver=vg.ver;
+    var phaseName=phaseNameMap[ver]||"";
     var done=0,total=children.length;
     for(var j=0;j<children.length;j++){
       if(children[j].status==="completed"||children[j].status==="cancelled")done++;
@@ -918,9 +1062,9 @@ function renderRoadmapLegacy(roadmapEls) {
     var upTime=getVersionUpdateTime(ver,children);
 
     h+='<div class="rp-card '+stateCls+(isSemi?" semi":"")+(isOpen?" open":"")+'" data-ver="'+esc(ver)+'">';
-    h+='<div class="rp-head">';
+    h+='<div class="rp-head" onclick="toggleRpCardByVer(\''+esc(ver)+'\');">';
     h+='<span class="rp-arrow" onclick="toggleRpCard(this);event.stopPropagation()">&#9654;</span>';
-    h+='<span class="rp-title" onclick="setDocFilter(\''+esc(ver)+'\');event.stopPropagation()" title="Filter events for this version">'+esc(title)+'</span>';
+    h+='<span class="rp-title" onclick="toggleRpCardByVer(\''+esc(ver)+'\');event.stopPropagation()" title="展开/收缩此版本里程碑">'+esc(title)+'</span>';
     h+='<span class="rp-meta"><span class="rp-ratio '+ratioCls+'">'+ratioText+'</span><span class="tc-time">'+esc(upTime)+'</span></span>';
     h+='</div><div class="rp-body">';
     if(isSemi) {
@@ -929,10 +1073,10 @@ function renderRoadmapLegacy(roadmapEls) {
         if(children[j].status==="completed"||children[j].status==="cancelled") comChildren.push(children[j]);
         else incChildren.push(children[j]);
       }
-      for(var j=0;j<incChildren.length;j++) h+=renderRoadmapChild(incChildren[j]);
+      for(var j=0;j<incChildren.length;j++) h+=renderRoadmapChild(incChildren[j],ver);
       if(comChildren.length>0) h+='<div class="rp-more">&#9660; View all '+total+' milestones ('+comChildren.length+' completed)</div>';
     } else {
-      for(var j=0;j<children.length;j++) h+=renderRoadmapChild(children[j]);
+      for(var j=0;j<children.length;j++) h+=renderRoadmapChild(children[j],ver);
     }
     h+='</div></div>';
   }
@@ -946,19 +1090,29 @@ function toggleRpCard(el) {
   else{expandedRpCards[ver]=true;}
   renderTree();
 }
+function toggleRpCardByVer(ver) {
+  if(expandedRpCards[ver]){expandedRpCards[ver]=false;}
+  else{expandedRpCards[ver]=true;}
+  renderTree();
+}
 
-function renderRoadmapChild(ch) {
+function renderRoadmapChild(ch, parentVer) {
   var done=ch.status==="completed"||ch.status==="cancelled";
   var icon=done?"&#x2705;":(ch.status==="in_progress"?"&#x23f3;":"&#x2b1c;");
   var labelCls=done?"done":(ch.status==="in_progress"?"progress":"pending-label");
-  var labelText=done?"Done":(ch.status==="in_progress"?"In Progress":"Pending");
+  var labelText=done?"完成":(ch.status==="in_progress"?"进行中":"待处理");
   var time=fmtTime(ch.date)||ch.timeLabel||"";
   var ver=extractVersion(ch.name);
-  var h='<div class="rp-child" data-ver="'+esc(ver)+'" data-doc="'+(ch.source&&ch.source.file?esc(ch.source.file):"")+'">';
+  if(ver==='其他' && parentVer) ver=parentVer;
+  var srcFile = ch.source&&ch.source.file?esc(ch.source.file):"";
+  var h='<div class="rp-child" data-ver="'+esc(ver)+'" data-doc="'+srcFile+'">';
   h+='<span class="rp-cicon">'+icon+'</span>';
   h+='<span class="rp-cname">'+esc(ch.name||ch.id)+'</span>';
   h+='<span class="rp-ctime">'+esc(time)+'</span>';
   h+='<span class="rp-clabel '+labelCls+'">'+labelText+'</span>';
+  if(srcFile) {
+    h+=renderSrcLink(srcFile,40,'left');
+  }
   h+='</div>';
   return h;
 }
@@ -1009,8 +1163,8 @@ function renderTreeCard(el) {
     var elDate=el.date||"",updDate=T&&T.updated?T.updated:"";
     var daysOld=99;
     if(elDate&&updDate){daysOld=(new Date(updDate)-new Date(elDate))/(86400000);}
-    if(daysOld<=1) docBadge='<span class="tc-type status-done">New</span>';
-    else if(daysOld<=3) docBadge='<span class="tc-type status-progress">Updated</span>';
+    if(daysOld<=1) docBadge='<span class="tc-type status-done">新增</span>';
+    else if(daysOld<=3) docBadge='<span class="tc-type status-progress">已更新</span>';
   }
 
   var isFilterMatch = activeDocFilter && (isDoc&&el.source.file===activeDocFilter || (el.tags&&el.tags.indexOf(activeDocFilter)!==-1));
@@ -1020,7 +1174,7 @@ function renderTreeCard(el) {
   if(!isDoc && el.status) {
     h+='<span>'+sicon(el.status)+' '+esc(el.name)+'</span>';
     var stCls=el.status==="completed"?"status-done":(el.status==="in_progress"?"status-progress":"status-pending");
-    h+='<span class="tc-type '+stCls+'">'+(el.status==="completed"?"Done":(el.status==="in_progress"?"In Progress":el.status))+'</span>';
+    h+='<span class="tc-type '+stCls+'">'+(el.status==="completed"?"完成":(el.status==="in_progress"?"进行中":el.status))+'</span>';
   } else {
     h+='<span>'+esc(el.name)+'</span>';
     h+='<span class="tc-meta">'+unk+docBadge+'<span class="tc-time">'+esc(time)+'</span></span>';
@@ -1036,7 +1190,7 @@ function renderTreeCard(el) {
 
   if(el.summary) h+='<div class="tc-summary">'+esc(el.summary)+'</div>';
   if(isDoc) {
-    h+='<div class="tc-src"><a href="/'+esc(el.source.file)+'" onclick="preview(event,\''+esc(el.source.file)+'\',\'left\');event.stopPropagation()" title="'+esc(el.source.file)+'">'+esc(el.source.file.substring(0,45))+'</a></div>';
+    h+='<div class="tc-src">'+renderSrcLink(el.source.file,45,'left')+'</div>';
   }
   h+='</div>';
   return h;
@@ -1047,6 +1201,22 @@ function sicon(s) {
   return map[s]||'&#x2b1c;';
 }
 
+// Only .md and .txt files are previewable; others show as plain text
+function isPreviewable(path) {
+  if(!path) return false;
+  var clean = path.split(':')[0]; // strip line numbers
+  return /\.(md|txt)$/i.test(clean);
+}
+function renderSrcLink(path, maxLen, from) {
+  if(!path) return '';
+  maxLen = maxLen||45; from=from||'left';
+  var label = path.substring(0,maxLen);
+  if(isPreviewable(path)) {
+    return '<a class="tc-src-a" href="/'+esc(path)+'" onclick="preview(event,\''+esc(path)+'\',\''+from+'\');event.stopPropagation()" title="'+esc(path)+'">'+esc(label)+'</a>';
+  }
+  return '<span class="tc-src-txt" title="'+esc(path)+'">'+esc(label)+'</span>';
+}
+
 // ====== DOC FILTER ======
 function setDocFilter(doc) {
   if(activeDocFilter===doc) { activeDocFilter=null; }
@@ -1054,8 +1224,8 @@ function setDocFilter(doc) {
   var ft = document.querySelector('#toolbar .ftext');
   var fc = document.querySelector('#toolbar .fclear');
   if(activeDocFilter) {
-    var label = activeDocFilter==='__unmatched__'?'Branch Opts (unclassified)':activeDocFilter==='__todo__'?'Todo List':activeDocFilter;
-    ft.textContent = 'Filter: '+label; fc.classList.add('show');
+    var label = activeDocFilter==='__unmatched__'?'分支优化(未分类)':activeDocFilter==='__todo__'?'待办清单':activeDocFilter;
+    ft.textContent = '筛选: '+label; fc.classList.add('show');
     document.body.classList.add('filter-active');
   } else {
     ft.textContent = ''; fc.classList.remove('show');
@@ -1075,10 +1245,10 @@ function bindDocClicks() {
   for(var i=0;i<rpChildren.length;i++) {
     rpChildren[i].addEventListener('click', function(e) {
       e.stopPropagation();
-      var ver = this.getAttribute('data-ver');
-      if(ver) { setDocFilter(ver); return; }
       var doc = this.getAttribute('data-doc');
-      if(doc) setDocFilter(doc);
+      if(doc) { setDocFilter(doc); return; }
+      var ver = this.getAttribute('data-ver');
+      if(ver) { setDocFilter(ver); }
     });
   }
 }
@@ -1115,7 +1285,7 @@ function renderSingleEv(ev) {
   var refs = '';
   if(ev.ref) {
     if(ev.ref.commit) refs += '<code style="font-size:10px;background:#f5f5f5;padding:0 3px;border-radius:2px">'+esc(ev.ref.commit)+'</code> ';
-    if(ev.ref.doc) refs += '<a class="ev-ref" data-d="'+esc(ev.ref.doc)+'" href="/'+esc(ev.ref.doc)+'" onclick="preview(event,\''+esc(ev.ref.doc)+'\',\'right\')">'+esc(ev.ref.doc.substring(0,35))+'</a> ';
+    if(ev.ref.doc) refs += '<span class="ev-ref-wrap">'+renderSrcLink(ev.ref.doc,35,'right')+'</span> ';
   }
   var tags = '';
   if(ev.tags&&ev.tags.length) {
@@ -1124,8 +1294,10 @@ function renderSingleEv(ev) {
     }
   }
   var time = fmtTime(ev.timestamp||'');
+  var nodeLabel = getNodeLabel(ev);
+  var fromNode = nodeLabel ? '<span class="ev-from-node">from 【'+esc(nodeLabel)+'】</span>' : '';
   return '<div class="ev-item '+tinfo[1]+'">'+
-    '<div class="ev-head"><span class="ev-title">'+esc(ev.title)+'</span><span class="ev-type '+tinfo[0]+'">'+esc(ev.type||'')+'</span></div>'+
+    '<div class="ev-head"><span class="ev-title">'+esc(ev.title)+'</span>'+fromNode+'<span class="ev-type '+tinfo[0]+'">'+esc(ev.type||'')+'</span></div>'+
     '<div class="ev-meta">'+(time?'<span class="ev-time">'+esc(time)+'</span>':'')+refs+tags+'</div>'+
     '</div>';
 }
@@ -1159,7 +1331,7 @@ function renderEvents() {
   var container = document.getElementById('events');
   var evs = T ? T.events||[] : [];
   if(!evs.length) {
-    container.innerHTML = '<div class="empty"><h3 class="font-headline-sm text-headline-sm mb-sm">No events</h3><p class="font-body-md text-body-md text-on-surface-variant">Run build to refresh event log</p></div>';
+    container.innerHTML = '<div class="empty"><h3 class="font-headline-sm text-headline-sm mb-sm">无事件</h3><p class="font-body-md text-body-md text-on-surface-variant">运行 build 刷新事件日志</p></div>';
     renderTagBar();
     return;
   }
@@ -1177,17 +1349,34 @@ function renderEvents() {
     evs=f;
   }
   if(evs.length===0) {
-    container.innerHTML = '<div class="empty"><h3 class="font-headline-sm text-headline-sm mb-sm">No matching events</h3><p class="font-body-md text-body-md text-on-surface-variant">Try clearing filters or run build to refresh</p></div>';
+    container.innerHTML = '<div class="empty"><h3 class="font-headline-sm text-headline-sm mb-sm">无匹配事件</h3><p class="font-body-md text-body-md text-on-surface-variant">Try clearing filters or run build to refresh</p></div>';
     renderTagBar();
     return;
   }
 
-  // Build doc name map
-  var docNameMap={};
+  // Build node lookup map: many keys → element name
+  nodeMap = {};
   if(T&&T.elements) {
     for(var ei=0;ei<T.elements.length;ei++) {
       var el=T.elements[ei];
-      if(el.source&&el.source.file&&el.name) docNameMap[el.source.file]=el.name;
+      if(!el.name) continue;
+      // By source file
+      if(el.source&&el.source.file) {
+        var key='doc:'+el.source.file;
+        if(!nodeMap[key]) nodeMap[key]=el.name;
+      }
+      // By element id
+      if(el.id) {
+        var key='id:'+el.id;
+        if(!nodeMap[key]) nodeMap[key]=el.name;
+      }
+      // By tags
+      if(el.tags) {
+        for(var ti=0;ti<el.tags.length;ti++) {
+          var key='tag:'+el.tags[ti];
+          if(!nodeMap[key]) nodeMap[key]=el.name;
+        }
+      }
     }
   }
 
@@ -1202,7 +1391,7 @@ function renderEvents() {
     }
     container.innerHTML = h;
     renderTagBar();
-    document.getElementById('evcnt').textContent = evs.length+' events';
+    document.getElementById('evcnt').textContent = evs.length+' 条';
     return;
   }
 
@@ -1226,14 +1415,14 @@ function renderEvents() {
       var tid = trackOrder[ti];
       var tevs = trackGroups[tid]||[];
       if(!tevs.length) continue;
-      h += renderTrackEventGroup(tid, tevs, docNameMap);
+      h += renderTrackEventGroup(tid, tevs);
     }
     if(untracked.length) {
-      h += renderTrackEventGroup('Other', untracked, docNameMap);
+      h += renderTrackEventGroup('Other', untracked);
     }
     container.innerHTML = h;
     renderTagBar();
-    document.getElementById('evcnt').textContent = evs.length+' events';
+    document.getElementById('evcnt').textContent = evs.length+' 条';
     return;
   }
 
@@ -1257,7 +1446,44 @@ function renderEvents() {
 
   var merged=[];
   for(var doc in docThreads) {
-    merged.push({tk:"doc:"+doc, te:docThreads[doc], title:docNameMap[doc]||doc.replace(/^.*[\\\/]/,"").replace(/\.md$/i,""), dataDoc:doc, ts:docThreads[doc][0].timestamp});
+    var te = docThreads[doc];
+    // Split roadmap doc groups by version tag for per-version cards
+    var verGroups = null;
+    if (te.length >= 2) {
+      var verSet = {};
+      for (var i = 0; i < te.length; i++) {
+        if (te[i].tags) {
+          for (var j = 0; j < te[i].tags.length; j++) {
+            var tag = te[i].tags[j];
+            if (/^v\d+\.\d+$/.test(tag)) { verSet[tag] = true; }
+          }
+        }
+      }
+      var vers = Object.keys(verSet);
+      if (vers.length >= 2) {
+        verGroups = {};
+        for (var i = 0; i < te.length; i++) {
+          var evVer = null;
+          if (te[i].tags) {
+            for (var j = 0; j < te[i].tags.length; j++) {
+              if (/^v\d+\.\d+$/.test(te[i].tags[j])) { evVer = te[i].tags[j]; break; }
+            }
+          }
+          if (!evVer) evVer = '其他';
+          if (!verGroups[evVer]) verGroups[evVer] = [];
+          verGroups[evVer].push(te[i]);
+        }
+      }
+    }
+    if (verGroups) {
+      for (var vg in verGroups) {
+        var vte = verGroups[vg];
+        var vtitle = nodeMap['tag:'+vg] || vg;
+        merged.push({tk:'doc:'+doc+'|'+vg, te:vte, title:vtitle, dataDoc:doc, ts:vte[0].timestamp});
+      }
+    } else {
+      merged.push({tk:'doc:'+doc, te:te, title:(nodeMap['doc:'+doc]||doc.replace(/^.*[\\\/]/,'').replace(/\.md$/i,'')), dataDoc:doc, ts:te[0].timestamp});
+    }
   }
   for(var tid in orphanThreads) {
     merged.push({tk:"tid:"+tid, te:orphanThreads[tid], title:"Thread: "+tid, dataDoc:null, ts:orphanThreads[tid][0].timestamp});
@@ -1278,15 +1504,15 @@ function renderEvents() {
     r+='<div class="th-head" onclick="toggleThread(this)">';
     r+='<span style="font-size:10px;color:#727785;transition:transform .2s;display:inline-block">&#9654;</span>';
     r+='<span class="th-title">'+esc(title)+'</span>';
-    r+='<span class="th-count">'+te.length+' events</span>';
+    r+='<span class="th-count">'+te.length+' 条</span>';
     r+='</div><div class="th-body">';
     r+='<div class="th-typebar">'+esc(ts.join(" · "))+'</div>';
     if(isSemi&&!manualOpen) {
       r+=renderSingleEv(te[0]);
-      if(te.length>1) r+='<div class="th-more" onclick="expandSemi(this);event.stopPropagation()">&#9660; View all '+te.length+' events</div>';
+      if(te.length>1) r+='<div class="th-more" onclick="expandSemi(this);event.stopPropagation()">&#9660; 查看全部 '+te.length+' 条</div>';
     } else {
       for(var i=0;i<te.length;i++) r+=renderSingleEv(te[i]);
-      r+='<div class="th-collapse" onclick="collapseThread(this);event.stopPropagation()">&#9650; Collapse</div>';
+      r+='<div class="th-collapse" onclick="collapseThread(this);event.stopPropagation()">&#9650; 收起</div>';
     }
     r+='</div></div>';
     return r;
@@ -1302,10 +1528,10 @@ function renderEvents() {
     if(mc) { mc.classList.add('th-active'); mc.scrollIntoView({behavior:'smooth',block:'center'}); }
   }
   renderTagBar();
-  document.getElementById('evcnt').textContent = evs.length+' events';
+  document.getElementById('evcnt').textContent = evs.length+' 条';
 }
 
-function renderTrackEventGroup(trackId, tevs, docNameMap) {
+function renderTrackEventGroup(trackId, tevs) {
   // Within a track, group by thread/doc
   var docThreads={}, singles=[];
   for(var i=0;i<tevs.length;i++) {
@@ -1329,12 +1555,12 @@ function renderTrackEventGroup(trackId, tevs, docNameMap) {
   }
 
   var h = '<div class="mb-lg">';
-  h += '<h4 class="font-label-caps text-label-caps text-on-surface-variant mb-md tracking-wider">'+esc(trackLabel)+' ('+tevs.length+' events)</h4>';
+  h += '<h4 class="font-label-caps text-label-caps text-on-surface-variant mb-md tracking-wider">'+esc(trackLabel)+' ('+tevs.length+' 条)</h4>';
   h += '<div class="flex flex-col gap-sm border-l border-outline-variant ml-sm pl-lg relative">';
 
   for(var d in docThreads) {
     var te = docThreads[d];
-    var title = docNameMap[d]||d.replace(/^.*[\\\/]/,"").replace(/\.md$/i,"");
+    var title = nodeMap['doc:'+d]||d.replace(/^.*[\\\/]/,"").replace(/\.md$/i,"");
     for(var i=0;i<te.length;i++) {
       h += '<div class="relative py-xs">';
       h += '<span class="absolute -left-[25px] top-2 w-2 h-2 rounded-full bg-outline-design outline outline-4 outline-surface-bright"></span>';
@@ -1342,7 +1568,10 @@ function renderTrackEventGroup(trackId, tevs, docNameMap) {
       h += '<div class="flex justify-between items-start mb-xs">';
       h += '<span class="font-code-md text-code-md text-on-surface flex items-center gap-xs">';
       if(te[i].ref&&te[i].ref.commit) h += '<span class="material-symbols-outlined text-tertiary-container text-[16px]">commit</span>';
-      h += esc(te[i].title)+'</span>';
+      h += esc(te[i].title);
+      var nodeLabel = getNodeLabel(te[i]);
+      if(nodeLabel) h += '<span class="ev-from-node">from 【'+esc(nodeLabel)+'】</span>';
+      h += '</span>';
       h += '<span class="font-code-sm text-code-sm text-on-surface-variant">'+esc(fmtTime(te[i].timestamp||''))+'</span>';
       h += '</div>';
       if(te[i].type) {
@@ -1353,6 +1582,9 @@ function renderTrackEventGroup(trackId, tevs, docNameMap) {
         }
         h += '</div>';
       }
+      if(te[i].ref&&te[i].ref.doc) {
+        h += '<div class="ev-ref-wrap mt-xs">'+renderSrcLink(te[i].ref.doc,40,'right')+'</div>';
+      }
       h += '</div></div>';
     }
   }
@@ -1361,7 +1593,10 @@ function renderTrackEventGroup(trackId, tevs, docNameMap) {
     h += '<span class="absolute -left-[25px] top-2 w-2 h-2 rounded-full bg-outline-design outline outline-4 outline-surface-bright"></span>';
     h += '<div class="bg-surface-container-lowest border border-outline-variant p-md rounded hover:shadow-md transition-all hover-scale">';
     h += '<div class="flex justify-between items-start mb-xs">';
-    h += '<span class="font-code-md text-code-md text-on-surface">'+esc(singles[i].title)+'</span>';
+    h += '<span class="font-code-md text-code-md text-on-surface flex items-center gap-xs">'+esc(singles[i].title);
+    var nodeLabel2 = getNodeLabel(singles[i]);
+    if(nodeLabel2) h += '<span class="ev-from-node">from 【'+esc(nodeLabel2)+'】</span>';
+    h += '</span>';
     h += '<span class="font-code-sm text-code-sm text-on-surface-variant">'+esc(fmtTime(singles[i].timestamp||''))+'</span>';
     h += '</div>';
     if(singles[i].type) {
@@ -1372,6 +1607,9 @@ function renderTrackEventGroup(trackId, tevs, docNameMap) {
       }
       h += '</div>';
     }
+    if(singles[i].ref&&singles[i].ref.doc) {
+      h += '<div class="ev-ref-wrap mt-xs">'+renderSrcLink(singles[i].ref.doc,40,'right')+'</div>';
+    }
     h += '</div></div>';
   }
   h += '</div></div>';
@@ -1381,8 +1619,9 @@ function renderTrackEventGroup(trackId, tevs, docNameMap) {
 // Thread controls
 function toggleThread(headEl) {
   var card = headEl.parentNode;
-  if(card.classList.contains('open')) { card.classList.remove('open'); }
-  else { card.classList.add('open'); }
+  var tk = card.getAttribute('data-thread');
+  if(tk) expandedThreads[tk] = !expandedThreads[tk];
+  renderEvents();
 }
 function expandSemi(el) {
   var card = el.parentNode.parentNode;
@@ -1394,7 +1633,9 @@ function expandSemi(el) {
 }
 function collapseThread(el) {
   var card = el.parentNode.parentNode;
-  card.classList.remove('open');
+  var tk = card.getAttribute('data-thread');
+  if(tk) expandedThreads[tk] = false;
+  renderEvents();
 }
 
 function evMatchesDoc(ev, doc) {
@@ -1432,6 +1673,15 @@ function countUnmatchedEvents() {
   if(!T||!T.events) return 0;
   var c=0;
   for(var i=0;i<T.events.length;i++) { if(!evHasAnyElementMatch(T.events[i])) c++; }
+  return c;
+}
+
+function countTodoEvents() {
+  if(!T||!T.events) return 0;
+  var c=0;
+  for(var i=0;i<T.events.length;i++) {
+    if(T.events[i].tags&&T.events[i].tags.indexOf('todo')!==-1) c++;
+  }
   return c;
 }
 
@@ -1478,7 +1728,7 @@ function renderTagBar() {
       h+='<span class="tag-btn'+(isOn?' on':'')+'" data-tag="'+esc(item.tag)+'" onclick="setTagFilter(\''+esc(item.tag)+'\');event.stopPropagation()">'+esc(item.tag)+' <em>'+item.count+'</em></span>';
     }
     if(items.length>3&&!expand) h+='<span class="tag-more" onclick="toggleTagCat(\''+esc(cn)+'\');event.stopPropagation()">+'+(items.length-3)+'</span>';
-    if(expand) h+='<span class="tag-more" onclick="toggleTagCat(\''+esc(cn)+'\');event.stopPropagation()">Collapse</span>';
+    if(expand) h+='<span class="tag-more" onclick="toggleTagCat(\''+esc(cn)+'\');event.stopPropagation()">收起</span>';
     h+='</div>';
   }
   bar.innerHTML = h;
@@ -1492,15 +1742,15 @@ function preview(e, path, from) {
   var hasFr = float.classList.contains('fr');
 
   document.getElementById('ftitle').textContent = path;
-  document.getElementById('float-body').textContent = 'Loading...';
+  document.getElementById('float-body').textContent = '加载中...';
   fetch('/'+encodeURI(path)).then(function(r) {
     if(!r.ok) throw Error('HTTP '+r.status);
     return r.text();
   }).then(function(t) {
     t = t.replace(/<!--[\s\S]*?-->/g,'').trim();
-    document.getElementById('float-body').textContent = t||'(empty file)';
+    document.getElementById('float-body').textContent = t||'(空文件)';
   }).catch(function(err) {
-    document.getElementById('float-body').textContent = 'Load failed: '+err.message;
+    document.getElementById('float-body').textContent = '加载失败: '+err.message;
   });
 
   if(!float.classList.contains('hide') && needFr!==hasFr) {
@@ -1530,7 +1780,7 @@ function loadTokenToday() {
   fetch('../data/token-summary.json').then(function(r) { return r.json(); }).then(function(d) {
     renderTokenToday(d);
   }).catch(function() {
-    document.getElementById('token-today').childNodes[0].textContent = 'Usage: --';
+    document.getElementById('token-today').childNodes[0].textContent = '用量: --';
   });
 }
 
@@ -1540,14 +1790,20 @@ function renderTokenToday(d) {
   var todayTokens = td ? td.tokens : 0;
 
   var label = document.getElementById('token-today');
-  label.childNodes[0].textContent = 'Usage: '+(todayTokens ? todayTokens.toLocaleString()+' tk' : '--');
+  if(todayTokens > 0) {
+    label.childNodes[0].textContent = '用量: ' + todayTokens.toLocaleString() + ' tk';
+  } else if(d && d.totalTokens > 0) {
+    label.childNodes[0].textContent = '用量: 累计 ' + d.totalTokens.toLocaleString() + ' tk';
+  } else {
+    label.childNodes[0].textContent = '用量: --';
+  }
 
   var tip = document.getElementById('token-tip');
   var h = '';
   if(d&&d.totalTokens>0) {
-    h += '<div class="tip-row"><span class="tip-name">Today</span><span class="tip-val">'+(todayTokens?todayTokens.toLocaleString()+' tk':'--')+'</span></div>';
-    h += '<div class="tip-row"><span class="tip-name">Total</span><span class="tip-val">'+d.totalTokens.toLocaleString()+' tk</span></div>';
-    h += '<div class="tip-row"><span class="tip-name">Est. Cost</span><span class="tip-val">$'+(d.totalCost||0).toFixed(3)+'</span></div>';
+    h += '<div class="tip-row"><span class="tip-name">今日</span><span class="tip-val">'+(todayTokens?todayTokens.toLocaleString()+' tk':'--')+'</span></div>';
+    h += '<div class="tip-row"><span class="tip-name">总计</span><span class="tip-val">'+d.totalTokens.toLocaleString()+' tk</span></div>';
+    h += '<div class="tip-row"><span class="tip-name">预估费用</span><span class="tip-val">$'+(d.totalCost||0).toFixed(3)+'</span></div>';
     if(d.bySkill) {
       var skills=[];
       for(var k in d.bySkill) { skills.push({name:k,tokens:d.bySkill[k].tokens||0,calls:d.bySkill[k].calls||0}); }
@@ -1560,7 +1816,7 @@ function renderTokenToday(d) {
       }
     }
   } else {
-    h += '<div class="tip-row"><span class="tip-name">No data</span></div>';
+    h += '<div class="tip-row"><span class="tip-name">无数据</span></div>';
   }
   tip.innerHTML = h;
 

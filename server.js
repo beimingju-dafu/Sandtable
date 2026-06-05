@@ -69,22 +69,37 @@ http.createServer((req, res) => {
       let pairs = qs.split('&');
       for (let pi = 0; pi < pairs.length; pi++) {
         let kv = pairs[pi].split('=');
-        if (decodeURIComponent(kv[0]) === 'token' && kv[1] === TOKEN) {
-          hasToken = true;
-          break;
+        if (decodeURIComponent(kv[0]) === 'token' && kv[1] && TOKEN) {
+          const tokBuf = Buffer.from(TOKEN, 'utf8');
+          const inputBuf = Buffer.from(kv[1], 'utf8');
+          if (tokBuf.length === inputBuf.length && crypto.timingSafeEqual(tokBuf, inputBuf)) {
+            hasToken = true;
+            break;
+          }
         }
       }
     }
     if (!hasToken) {
       res.writeHead(401, { 'Content-Type': 'text/plain; charset=utf-8' });
-      return res.end('401 Unauthorized — 请在 URL 后添加 ?token=' + TOKEN);
+      return res.end('401 Unauthorized — 请提供有效的 token 参数');
     }
   }
 
   let url = req.url === '/' ? '/dashboard/dashboard.html' : req.url;
+  // Strip query string and hash
+  url = url.split('?')[0].split('#')[0];
   url = url.replace(/^\/(css|js)\//, '/dashboard/$1/');
 
-  const filePath = path.join(ROOT, url);
+  // Strip line-number suffix from source references (e.g., "docs/foo.md:10-15")
+  url = url.replace(/:\d+(-\d+)?$/,'');
+
+  // Detect absolute Windows paths sent as /D:/path/to/file → D:/path/to/file
+  var filePath;
+  if (/^\/[A-Za-z]:\//.test(url)) {
+    filePath = url.substring(1); // strip leading / → D:/path/...
+  } else {
+    filePath = path.join(ROOT, url);
+  }
 
   if (!isAllowed(filePath)) {
     res.writeHead(403, { 'Content-Type': 'text/plain' });
@@ -106,6 +121,6 @@ http.createServer((req, res) => {
   }
 }).listen(PORT, HOST, () => {
   console.log('Sandtable: http://' + HOST + ':' + PORT);
-  if (TOKEN) console.log('Token: ' + TOKEN + '  (访问需携带 ?token=' + TOKEN + ')');
+  if (TOKEN) console.log('Token: ' + TOKEN.substring(0, 4) + '****  (访问需携带 ?token= 参数)');
   console.log('Project:', ROOT);
 });

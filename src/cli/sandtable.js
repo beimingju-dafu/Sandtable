@@ -7,10 +7,21 @@ const http = require('http');
 const { exec } = require('child_process');
 const { scan } = require('../scanner/scan');
 const { build, EVENT_TYPES, classifyEventPriority } = require('../builder/build');
+const { distill } = require('../distill/distill');
+const { review } = require('../distill/review');
 
-const VERSION = '0.4.0';
+const VERSION = '1.0.2';
 const command = process.argv[2] || 'help';
 const root = process.argv[3] || process.cwd();
+
+// ---- parseArg: extract a named CLI argument value ----
+function parseArg(argv, name) {
+  const idx = argv.indexOf(name);
+  if (idx !== -1 && argv[idx + 1] && !argv[idx + 1].startsWith('-')) {
+    return argv[idx + 1];
+  }
+  return null;
+}
 
 // ---- detectEnvironment: 扫描项目，检测所有可用的 IDE 指令目录 ----
 function detectEnvironment(projectRoot) {
@@ -720,15 +731,19 @@ function startServer(projectRoot, port, openBrowser, watchMode, host, token) {
         var pairs = qs.split('&');
         for (var pi = 0; pi < pairs.length; pi++) {
           var kv = pairs[pi].split('=');
-          if (decodeURIComponent(kv[0]) === 'token' && kv[1] === token) {
-            hasToken = true;
-            break;
+          if (decodeURIComponent(kv[0]) === 'token' && kv[1] && token) {
+            var tokBuf2 = Buffer.from(token, 'utf8');
+            var inputBuf2 = Buffer.from(kv[1], 'utf8');
+            if (tokBuf2.length === inputBuf2.length && require('crypto').timingSafeEqual(tokBuf2, inputBuf2)) {
+              hasToken = true;
+              break;
+            }
           }
         }
       }
       if (!hasToken) {
         res.writeHead(401, { 'Content-Type': 'text/plain; charset=utf-8' });
-        return res.end('401 Unauthorized — 请在 URL 后添加 ?token=' + token);
+        return res.end('401 Unauthorized — 请提供有效的 token 参数');
       }
     }
 
@@ -814,6 +829,214 @@ switch (command) {
     initCommand(process.cwd(), applyMode, lang, hooksMode, injectAgentsMd);
     break;
   }
+  case 'align': {
+    const checkAlignMod = require('../alignment/check');
+    const { checkAlignment, buildDashboardAlignment, backfillRoadmapEvents } = checkAlignMod;
+    const { CATEGORY_TEMPLATES, MARKER_BEGIN, MARKER_END } = require('../alignment/templates');
+    const { loadContract } = require('../contract/loader');
+    const projectRoot = process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : process.cwd();
+    const applyMode = process.argv.indexOf('--apply') !== -1;
+    const skipAll = process.argv.indexOf('--skip-all') !== -1;
+
+    const { contract, config } = loadContract(projectRoot);
+    const report = checkAlignment(projectRoot, config, contract);
+
+    // Print report
+    console.log('');
+    console.log('═══ Sandtable 管道对齐检查 ═══');
+    console.log('项目: ' + report.sandtableVersion + ' | 检查时间: ' + report.checkedAt);
+    console.log('');
+
+    var catIds = Object.keys(report.categories);
+    var gapCount = 0;
+
+    for (var ci = 0; ci < catIds.length; ci++) {
+      var catId = catIds[ci];
+      var cat = report.categories[catId];
+      var statusIcon = cat.status === 'aligned' ? '✓' : '✗';
+      var statusText = {
+        'aligned': '已对齐',
+        'gap_project_missing': '缺项目规则',
+        'gap_sandtable_missing': '缺模板配置',
+        'gap_both_missing': '双方都缺',
+        'gap_content_missing': '缺文档内容',
+      }[cat.status] || cat.status;
+
+      console.log('  ' + statusIcon + ' ' + cat.label + ' [' + statusText + ']');
+      if (cat.status !== 'aligned') {
+        gapCount++;
+        console.log('    Why: ' + cat.why);
+        console.log('    How: ' + cat.how);
+        console.log('    示例: ' + (cat.eventLogExample || ''));
+      }
+    }
+
+    // Custom categories
+    if (report.customCategories && report.customCategories.length > 0) {
+      console.log('');
+      console.log('  项目独有分类（Sandtable 默认模板不覆盖）:');
+      for (var cci = 0; cci < report.customCategories.length; cci++) {
+        console.log('    - ' + report.customCategories[cci].label + ': ' + report.customCategories[cci].suggestion);
+      }
+    }
+
+    console.log('');
+    if (report.aligned) {
+      console.log('✓ 全部对齐，Dashboard 可正常展示。');
+    } else {
+      console.log('共 ' + gapCount + ' 个分类未对齐。');
+    }
+
+    // Write alignment.json for dashboard
+    var dataDir = path.join(projectRoot, 'data');
+    if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+    var dashAlign = buildDashboardAlignment(report);
+    fs.writeFileSync(path.join(dataDir, 'alignment.json'), JSON.stringify(dashAlign, null, 2));
+
+    // Write full report to .sandtable/
+    var sandtableDir = path.join(projectRoot, '.sandtable');
+    if (!fs.existsSync(sandtableDir)) fs.mkdirSync(sandtableDir, { recursive: true });
+    fs.writeFileSync(path.join(sandtableDir, 'alignment.json'), JSON.stringify(report, null, 2));
+
+    // Handle modes
+    if (skipAll) {
+      console.log('');
+      console.log('--skip-all: 已跳过所有对齐检查。运行 sandtable build 更新仪表盘。');
+      // Mark all unaligned as skipped
+      for (var ci2 = 0; ci2 < catIds.length; ci2++) {
+        if (report.categories[catIds[ci2]].status !== 'aligned') {
+          report.categories[catIds[ci2]].userDecision = 'skipped';
+        }
+      }
+      report.aligned = true; // Force aligned for skip-all
+      dashAlign = buildDashboardAlignment(report);
+      dashAlign.aligned = true;
+      fs.writeFileSync(path.join(dataDir, 'alignment.json'), JSON.stringify(dashAlign, null, 2));
+      break;
+    }
+
+    if (!applyMode) {
+      console.log('');
+      console.log('以上为 dry-run 报告。要应用默认规则模板，请运行:');
+      console.log('  sandtable align --apply');
+      console.log('  或 sandtable align --skip-all 跳过所有检查');
+      break;
+    }
+
+    // --apply: write rule templates to CLAUDE.md
+    console.log('');
+    console.log('正在向 CLAUDE.md 注入规则模板...');
+    console.log('');
+
+    var claudePath = path.join(projectRoot, 'CLAUDE.md');
+    var claudeContent = fs.existsSync(claudePath) ? fs.readFileSync(claudePath, 'utf-8') : '';
+    var injected = 0;
+
+    for (var ci3 = 0; ci3 < catIds.length; ci3++) {
+      var catId2 = catIds[ci3];
+      var cat2 = report.categories[catId2];
+      if (cat2.status === 'aligned') continue;
+
+      var beginMarker = MARKER_BEGIN.replace('{{CAT}}', catId2);
+      var endMarker = MARKER_END.replace('{{CAT}}', catId2);
+
+      // Check if already injected
+      if (claudeContent.indexOf(beginMarker) !== -1) {
+        console.log('  - ' + cat2.label + ': 规则已存在，跳过');
+        report.categories[catId2].userDecision = 'already-injected';
+        continue;
+      }
+
+      // Build rule block
+      var rt = cat2.ruleTemplate;
+      var lines = [];
+      lines.push('');
+      lines.push(beginMarker);
+      lines.push(rt.body);
+      lines.push(endMarker);
+
+      var ruleBlock = lines.join('\n') + '\n';
+
+      if (applyMode) {
+        claudeContent += ruleBlock;
+        console.log('  + ' + cat2.label + ': 已注入规则模板');
+        report.categories[catId2].userDecision = 'accepted';
+        injected++;
+      }
+    }
+
+    if (injected > 0) {
+      // Write with backup
+      var writeWithBackup = require('./sandtable.js').writeWithBackup || function(fp, content) {
+        if (fs.existsSync(fp)) {
+          fs.writeFileSync(fp + '.bak', fs.readFileSync(fp));
+        }
+        fs.writeFileSync(fp, content);
+      };
+
+      // Direct write (writeWithBackup is defined below in this file)
+      if (fs.existsSync(claudePath)) {
+        fs.writeFileSync(claudePath + '.bak', fs.readFileSync(claudePath));
+      }
+      fs.writeFileSync(claudePath, claudeContent);
+      console.log('');
+      console.log('已备份原文件为 ' + path.basename(claudePath) + '.bak');
+      console.log('共注入 ' + injected + ' 条规则模板。');
+
+      // Record event-log for this convention update
+      var alignEventId = 'evt-' + Date.now().toString(36) + '-' + Math.random().toString(36).substring(2, 8);
+      var alignEvent = {
+        id: alignEventId,
+        timestamp: new Date().toISOString(),
+        type: EVENT_TYPES['3'] || '代码变更',
+        typeId: '3',
+        subtype: 'convention-update',
+        title: 'align --apply: 向 CLAUDE.md 注入 ' + injected + ' 条管道对齐规则模板',
+        ref: { doc: 'CLAUDE.md' },
+        impact: 'high',
+        actor: '@AI',
+        tags: ['convention', 'CLAUDE.md', 'alignment', 'harness'],
+        threadId: 'sandtable-dev',
+      };
+      alignEvent.priority = classifyEventPriority(alignEvent);
+      var alignLogPath = path.join(sandtableDir, 'event-log.jsonl');
+      fs.appendFileSync(alignLogPath, JSON.stringify(alignEvent) + '\n');
+      var alignAuditPath = path.join(sandtableDir, 'audit.log');
+      fs.appendFileSync(alignAuditPath, JSON.stringify({
+        timestamp: alignEvent.timestamp,
+        command: 'align --apply',
+        eventId: alignEventId,
+        type: alignEvent.type,
+        title: alignEvent.title,
+        cwd: projectRoot,
+      }) + '\n');
+      console.log('event-log: [' + alignEvent.priority + '] ' + alignEvent.type + ' — ' + alignEvent.title);
+    } else {
+      console.log('无需注入新规则。');
+    }
+
+    // Rebuild alignment state
+    report.aligned = true;
+    report.checkedAt = new Date().toISOString();
+    fs.writeFileSync(path.join(sandtableDir, 'alignment.json'), JSON.stringify(report, null, 2));
+    dashAlign = buildDashboardAlignment(report);
+    dashAlign.aligned = true;
+    fs.writeFileSync(path.join(dataDir, 'alignment.json'), JSON.stringify(dashAlign, null, 2));
+
+    // Backfill roadmap milestone events from distill data
+    var backfillResult = checkAlignMod.backfillRoadmapEvents(projectRoot);
+    if (backfillResult.backfilled > 0) {
+      console.log('');
+      console.log('roadmap 补录: ' + backfillResult.backfilled + ' 条里程碑事件已补记到 event-log');
+      console.log('  补录 ID: ' + (backfillResult.uncovered || []).join(', '));
+    } else {
+      console.log('roadmap 补录: ' + (backfillResult.message || '无需补录'));
+    }
+
+    console.log('');
+    console.log('对齐完成。运行 sandtable build 更新仪表盘。');
+    break;
+  }
   case 'check': {
     const { check, printCheck } = require('../check/check');
     const projectRoot = process.argv[3] || process.cwd();
@@ -827,25 +1050,114 @@ switch (command) {
     process.exit(report.passed ? 0 : 1);
   }
   case 'test': {
-    const fixtureIdx = process.argv.indexOf('--fixture');
-    if (fixtureIdx === -1) {
-      console.log('用法: sandtable test --fixture <项目路径>');
-      console.log('  以指定项目为 golden fixture 运行回归验证');
-      process.exit(1);
+    (async function() {
+      const fixtureIdx = process.argv.indexOf('--fixture');
+      if (fixtureIdx === -1) {
+        console.log('用法: sandtable test --fixture <项目路径> [--type scanner|distill|all]');
+        console.log('  以指定项目为 golden fixture 运行回归验证');
+        console.log('  --type scanner  仅运行 scanner 分类验证 (默认)');
+        console.log('  --type distill   仅运行 distill 管线验证');
+        console.log('  --type all       运行全部验证');
+        process.exit(1);
+      }
+      const fixturePath = process.argv[fixtureIdx + 1];
+      if (!fixturePath) {
+        console.log('错误：--fixture 需要指定项目路径');
+        process.exit(1);
+      }
+
+      const testTypeIdx = process.argv.indexOf('--type');
+      const testType = testTypeIdx !== -1 ? process.argv[testTypeIdx + 1] : 'scanner';
+
+      let totalFailed = 0;
+
+      if (testType === 'scanner' || testType === 'all') {
+        const scannerScript = require('path').join(__dirname, '..', '..', 'tests', 'run-libero-validation.js');
+        if (require('fs').existsSync(scannerScript)) {
+          const r = require(scannerScript).run(fixturePath);
+          if (r && r.failed) totalFailed += r.failed;
+        } else {
+          console.log('Scanner test script not found (' + scannerScript + ').');
+          totalFailed++;
+        }
+      }
+
+      if (testType === 'distill' || testType === 'all') {
+        const distillScript = require('path').join(__dirname, '..', '..', 'tests', 'run-distill-validation.js');
+        if (require('fs').existsSync(distillScript)) {
+          try {
+            const r = await require(distillScript).run(fixturePath);
+            if (r && r.failed) totalFailed += r.failed;
+          } catch (e) {
+            console.error('Distill test error: ' + e.message);
+            totalFailed++;
+          }
+        } else {
+          console.log('Distill test script not found (' + distillScript + ').');
+          totalFailed++;
+        }
+      }
+
+      process.exit(totalFailed > 0 ? 1 : 0);
+    })();
+    break;
+  }
+  case 'distill': {
+    const arg3 = process.argv[3];
+    const projectRoot = (arg3 && !arg3.startsWith('--')) ? arg3 : process.cwd();
+    const dryRun = process.argv.indexOf('--dry-run') !== -1;
+    const skipReview = process.argv.indexOf('--skip-review') !== -1;
+    const full = process.argv.indexOf('--all') !== -1;
+
+    let fileGlobs = null;
+    const filesIdx = process.argv.indexOf('--files');
+    if (filesIdx !== -1 && process.argv[filesIdx + 1]) {
+      fileGlobs = process.argv[filesIdx + 1].split(',').map(function(s) { return s.trim(); });
     }
-    const fixturePath = process.argv[fixtureIdx + 1];
-    if (!fixturePath) {
-      console.log('错误：--fixture 需要指定项目路径');
+
+    const modelIdx = process.argv.indexOf('--model');
+    const model = modelIdx !== -1 ? process.argv[modelIdx + 1] : null;
+
+    distill({
+      projectRoot: projectRoot,
+      files: fileGlobs,
+      model: model,
+      dryRun: dryRun,
+      skipReview: skipReview,
+      full: full,
+    }).then(function(result) {
+      if (result.pendingCount > 0 && !skipReview && !dryRun && process.stdin.isTTY) {
+        console.log('');
+        console.log('\u26a0 ' + result.pendingCount + ' 条低置信度，进入交互确认...');
+        review({ projectRoot: projectRoot });
+      }
+
+      if (!dryRun) {
+        console.log('\u2713 distill 完成。运行 sandtable build 更新仪表盘。');
+      }
+    }).catch(function(err) {
+      console.error('distill: 执行失败 — ' + err.message);
       process.exit(1);
-    }
-    // Run the fixture test
-    const testScript = require('path').join(__dirname, '..', '..', 'tests', 'run-libero-validation.js');
-    if (require('fs').existsSync(testScript)) {
-      require(testScript).run(fixturePath);
-    } else {
-      console.log('Fixture test script not found (' + testScript + '). Run from Sandtable repo root.');
-      process.exit(1);
-    }
+    });
+    break;
+  }
+  case 'review': {
+    const arg3 = process.argv[3];
+    const projectRoot = (arg3 && !arg3.startsWith('--')) ? arg3 : process.cwd();
+    const listOnly = process.argv.indexOf('--list') !== -1;
+    const acceptAll = process.argv.indexOf('--accept-all') !== -1;
+
+    const result = review({
+      projectRoot: projectRoot,
+      list: listOnly,
+      approveId: parseArg(process.argv, '--approve'),
+      rejectId: parseArg(process.argv, '--reject'),
+      rejectReason: parseArg(process.argv, '--reason'),
+      modifyId: parseArg(process.argv, '--modify'),
+      modifyTitle: parseArg(process.argv, '--title'),
+      modifySummary: parseArg(process.argv, '--summary'),
+      acceptAll: acceptAll,
+    });
     break;
   }
   case 'summarize': {
@@ -1322,11 +1634,14 @@ case 'token-log': {
     console.log('sandtable v' + VERSION + ' — AI 编程项目可视化指挥面板\n');
     console.log('用法:');
     console.log('  sandtable init       [--apply] [--lang zh|en]  扫描环境 + 准备规则文件');
+    console.log('  sandtable align      [--apply|--skip-all]      管道对齐检查 + 规则注入');
     console.log('  sandtable scan       [projectRoot]             扫描文档目录');
+    console.log('  sandtable distill    [projectRoot] [options]    LLM 蒸馏文档 → 结构化事件');
+    console.log('  sandtable review     [projectRoot] [options]    人工复核蒸馏结果');
     console.log('  sandtable build      [projectRoot]             生成 data/*.json');
     console.log('  sandtable serve      [port] [--watch] [--host <ip>] [--token <token>]  启动服务 + 打开浏览器');
     console.log('  sandtable check      [projectRoot]             一致性校验');
-    console.log('  sandtable test       --fixture <path>           golden fixture 回归测试');
+    console.log('  sandtable test       --fixture <path> [--type scanner|distill|all]  golden fixture 回归测试');
     console.log('  sandtable summarize  [projectRoot]             列出缺少摘要块的文件');
     console.log('  sandtable event-log  <typeId> <title> [...]    记录人机协同事件');
     console.log('  sandtable token-log  <skill> <in> <out> [...]  追加 token 消耗日志');
@@ -1334,11 +1649,10 @@ case 'token-log': {
     console.log('  sandtable version                              显示版本');
     console.log('  sandtable help                                 显示帮助');
     console.log('');
-    console.log('v0.3 新特性:');
-    console.log('  - serve 命令启动 HTTP 服务 + 自动打开浏览器');
-    console.log('  - 双视图架构：doc 树 + 事件流');
-    console.log('  - event-log 记录人机对话中的真实事件');
-    console.log('  - init --apply 写入专属命名空间，不污染主 doc');
-    console.log('  - npm 全局安装：npm install -g sandtable');
+    console.log('v1.1 新特性 (distill + review):');
+    console.log('  - distill: LLM 语义蒸馏替代正则扫描，理解文档内容而非匹配模式');
+    console.log('  - review: 低置信度条目交互确认，人工在回路');
+    console.log('  - 增量检测：仅蒸馏变更文件，节省 token');
+    console.log('  - 三源合并: scan + distill + event-log → 统一时间轴');
     break;
 }

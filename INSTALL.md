@@ -60,10 +60,16 @@ sandtable init
 # 3. 查看 dry-run 报告后，确认无误则执行写入
 sandtable init --apply
 
-# 4. 生成数据
+# 4. 管道对齐检查（确保项目日志框架与蒸馏管道一致）
+sandtable align
+
+# 5. 确认对齐后应用规则模板
+sandtable align --apply
+
+# 6. 生成数据
 sandtable build
 
-# 5. 启动仪表盘
+# 7. 启动仪表盘
 sandtable serve
 
 # 浏览器自动打开 http://localhost:5199

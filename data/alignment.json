@@ -1,0 +1,37 @@
+{
+  "aligned": true,
+  "categories": {
+    "roadmap": {
+      "label": "路线图与进度",
+      "status": "aligned",
+      "display": true
+    },
+    "decision": {
+      "label": "决策记录",
+      "status": "gap_content_missing",
+      "display": true
+    },
+    "spec": {
+      "label": "业务规格",
+      "status": "aligned",
+      "display": true
+    },
+    "convention": {
+      "label": "协作纪律",
+      "status": "aligned",
+      "display": true
+    },
+    "ops": {
+      "label": "运维与基建",
+      "status": "aligned",
+      "display": true
+    },
+    "archive": {
+      "label": "历史档案",
+      "status": "aligned",
+      "display": true
+    }
+  },
+  "uncheckedCount": 1,
+  "promptForAI": null
+}
